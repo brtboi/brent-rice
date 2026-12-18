@@ -93,10 +93,20 @@ PanelWindow {
     }
 
     // niri's live blur behind the whole panel area (around and between the
-    // tiles too, untinted); off for the last bit of a close, which is a fade.
+    // tiles too, untinted), reaching `feather` px past it: niri fades it in
+    // over those px (layer-rule `feather` in niri/config.kdl, our niri fork),
+    // so the pane has a soft edge rather than a hard one. Off for the last
+    // bit of a close, which is a fade.
+    readonly property int feather: 20
+    Item {
+        id: blurArea
+        x: panel.x - win.feather
+        y: panel.y - win.feather
+        width: panel.width + win.feather * 2
+        height: panel.height + win.feather * 2
+    }
     BackgroundEffect.blurRegion: Region {
-        item: win.shown && win.progress > 0.1 ? panel : null
-        radius: 26
+        item: win.shown && win.progress > 0.1 ? blurArea : null
         // Never empty: niri treats an empty blur region as the whole
         // surface and saturates the entire screen, so "off" is 1x1 px.
         width: 1; height: 1
@@ -149,16 +159,9 @@ PanelWindow {
             // Swallow clicks so they don't reach the close-on-outside area.
             MouseArea { anchors.fill: parent }
 
-            // The pane: niri's blur reaches `margin` past the tiles (macOS
-            // style). A hint of light and a faint edge, never a dark tint.
-            Rectangle {
-                width: parent.width
-                height: parent.height
-                radius: 26
-                color: Qt.alpha(Colors.surfaceText, 0.04)
-                border.width: 1
-                border.color: Qt.alpha(Colors.surfaceText, 0.10)
-            }
+            // The pane is only niri's blur (reaching `margin` past the tiles,
+            // macOS style, with a feathered edge): nothing drawn here, so no
+            // hard border and no tint.
 
             // Content fades in a touch behind the reveal.
             Item {
