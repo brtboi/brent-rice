@@ -17,14 +17,6 @@ ColumnLayout {
     required property var host        // ControlCenter: push(page, opener), close()
     readonly property int gap: 10
 
-    // The home page's tiles float (no panel tint behind them; see Tile.qml).
-    function markFloating(item) {
-        for (const c of item.children) {
-            if (c.floating !== undefined) c.floating = true;
-            else markFloating(c);
-        }
-    }
-    Component.onCompleted: markFloating(root)
 
     spacing: gap
 

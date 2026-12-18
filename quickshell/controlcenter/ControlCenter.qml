@@ -12,11 +12,12 @@ import "../services"
 // itself is only resized on open and close (it stays mapped at 1x1 while
 // closed so opening never waits on creation).
 //
-// No panel behind the home page: its tiles float, each its own glass. A
-// submenu (Wi-Fi, Bluetooth, ...) is one glass card, as if it were one big
-// tile. Pages slide all the way across, clipped to the panel's area. The
-// blur is niri's, live the whole time: BackgroundEffect asks niri to blur
-// the whole panel area (no tint of its own), following the clip.
+// The panel is a blurred pane with no dark tint (just a hint of light),
+// reaching a margin past what's on it: the home page's light frosted
+// tiles, or a submenu (Wi-Fi, Bluetooth, ...) as one card like a big tile.
+// Pages slide all the way across, clipped to the pane. The blur is niri's,
+// live the whole time: BackgroundEffect asks niri to blur the pane's area,
+// following the clip.
 //
 // Keys: arrows move focus, Enter/Space activate, Left/Right adjust sliders,
 // Esc goes back from a submenu or closes.
@@ -132,6 +133,7 @@ PanelWindow {
             id: panel
 
             readonly property int pad: 12       // inside a submenu's card
+            readonly property int margin: 12    // blurred pane around the tiles / card
             readonly property real eased: win.progress
 
             x: (win.targetScreen?.width ?? 0) - width - Theme.edgeMargin
@@ -147,6 +149,17 @@ PanelWindow {
             // Swallow clicks so they don't reach the close-on-outside area.
             MouseArea { anchors.fill: parent }
 
+            // The pane: niri's blur reaches `margin` past the tiles (macOS
+            // style). A hint of light and a faint edge, never a dark tint.
+            Rectangle {
+                width: parent.width
+                height: parent.height
+                radius: 26
+                color: Qt.alpha(Colors.surfaceText, 0.04)
+                border.width: 1
+                border.color: Qt.alpha(Colors.surfaceText, 0.10)
+            }
+
             // Content fades in a touch behind the reveal.
             Item {
                 width: parent.width
@@ -156,8 +169,8 @@ PanelWindow {
             Item {
                 id: host
                 width: panel.width
-                height: win.page === "main" ? mainPage.implicitHeight
-                      : (win.pageItem(win.page)?.implicitHeight ?? 0) + panel.pad * 2
+                height: panel.margin * 2 + (win.page === "main" ? mainPage.implicitHeight
+                      : (win.pageItem(win.page)?.implicitHeight ?? 0) + panel.pad * 2)
                 Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
                 // Pages have a fixed left-to-right order (main first, then the
@@ -172,7 +185,7 @@ PanelWindow {
                     readonly property int side: win.pageOrder.indexOf(name) < win.pageOrder.indexOf(win.page) ? -1 : 1
                     readonly property real away: parent.width + 24
                     width: parent.width
-                    height: childrenRect.height
+                    height: parent.height
                     x: current ? 0 : side * away
                     visible: current || Math.abs(x) < away - 0.5
                     enabled: current
@@ -182,29 +195,26 @@ PanelWindow {
                 PageSlot {
                     id: mainSlot
                     name: "main"
-                    MainPage { id: mainPage; width: host.width; host: win }
+                    MainPage { id: mainPage; x: panel.margin; y: panel.margin; width: host.width - panel.margin * 2; host: win }
                 }
 
-                // A submenu: one glass card, like one big tile.
+                // A submenu: one card, styled like one big tile.
                 component SubPage: PageSlot {
                     id: sub
                     property alias source: loader.sourceComponent
                     property alias item: loader.item
-                    height: (loader.item?.implicitHeight ?? 0) + panel.pad * 2
-                    Glass {
-                        id: card
-                        anchors.fill: parent
-                        radius: 26
-                        // Lighter than other glass: more of niri's blur shows, and a
-                        // big dark panel doesn't make the screen's adaptive backlight
-                        // (Dell CABC) dim and re-boost the whole picture as much.
-                        tintOpacity: 0.45
+                    Tile {
+                        x: panel.margin
+                        y: panel.margin
+                        width: parent.width - panel.margin * 2
+                        height: (loader.item?.implicitHeight ?? 0) + panel.pad * 2
+                        radius: 20
                     }
                     Loader {
                         id: loader
-                        x: panel.pad
-                        y: panel.pad
-                        width: parent.width - panel.pad * 2
+                        x: panel.margin + panel.pad
+                        y: panel.margin + panel.pad
+                        width: parent.width - (panel.margin + panel.pad) * 2
                         active: sub.current || sub.visible
                     }
                 }
