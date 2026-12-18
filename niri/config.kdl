@@ -202,6 +202,23 @@ window-rule {
     match app-id="^zoom$"
     open-floating true
 }
+// Zoom's floating bits (share toolbar, annotation pencil, the green
+// "you're sharing" frame) are borderless overlays with see-through edges:
+// no focus ring, shadow or rounded clip around them.
+window-rule {
+    match app-id="^zoom$" is-floating=true
+    geometry-corner-radius 0
+    clip-to-geometry false
+    focus-ring {
+        off
+    }
+    border {
+        off
+    }
+    shadow {
+        off
+    }
+}
 window-rule {
     match app-id="^zoom$" title=r#"^Zoom( Workplace.*| Meeting| Webinar)?$"#
     open-floating false
