@@ -1,22 +1,20 @@
-import Quickshell
 import QtQuick
 import "../services"
 
 // Rounded control-center card.
 //
-// On the home page the tiles float on their own (no panel behind them):
-// each is its own piece of glass, and ControlCenter asks niri to blur
-// behind exactly the tiles (`blurRegion`; MainPage sets `floating`). In a
-// submenu they sit on that menu's glass card instead.
+// On the home page the tiles float (MainPage sets `floating`): no panel
+// tint behind them, just niri's blur of the whole control-center area, so
+// they're light glass of their own. In a submenu they sit on that menu's
+// glass card instead.
 Rectangle {
-    id: tile
     property bool floating: false
-    readonly property Region blurRegion: Region { item: tile; radius: tile.radius }
 
     radius: 18
-    color: floating ? Qt.alpha(Colors.surfaceContainer, Theme.glassOpacity * 0.8)
+    // Floating: a light frosted tint over the blur, not dark grey.
+    color: floating ? Qt.alpha(Colors.surfaceText, 0.08)
                     : Qt.alpha(Colors.surfaceContainerHigh, Theme.glassTileOpacity)
     border.width: 1
-    border.color: floating ? Qt.alpha(Colors.outlineVariant, Theme.glassOutline)
+    border.color: floating ? Qt.alpha(Colors.surfaceText, 0.14)
                            : Qt.alpha(Colors.outlineVariant, 0.4)
 }

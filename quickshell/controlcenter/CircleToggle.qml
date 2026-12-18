@@ -18,7 +18,7 @@ Focusable {
         z: -1
         anchors.fill: parent
         radius: width / 2
-        color: root.on ? Colors.primary : Colors.surfaceContainerHighest
+        color: root.on ? Colors.primary : Theme.controlFill
         Behavior on color { ColorAnimation { duration: 180 } }
     }
 

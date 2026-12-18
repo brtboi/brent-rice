@@ -33,7 +33,7 @@ Focusable {
         z: -1
         anchors.fill: parent
         radius: height / 2
-        color: Colors.surfaceContainerHighest
+        color: Theme.controlFill
         clip: true
 
         Rectangle {

@@ -17,17 +17,14 @@ ColumnLayout {
     required property var host        // ControlCenter: push(page, opener), close()
     readonly property int gap: 10
 
-    // The home page's tiles float, each with its own blur (see Tile.qml):
-    // every Tile here, outermost only, for ControlCenter's blur region.
-    property var tiles: []
-    function collectTiles(item, out) {
+    // The home page's tiles float (no panel tint behind them; see Tile.qml).
+    function markFloating(item) {
         for (const c of item.children) {
-            if (c.blurRegion !== undefined) { c.floating = true; out.push(c); }
-            else collectTiles(c, out);
+            if (c.floating !== undefined) c.floating = true;
+            else markFloating(c);
         }
-        return out;
     }
-    Component.onCompleted: tiles = collectTiles(root, [])
+    Component.onCompleted: markFloating(root)
 
     spacing: gap
 
@@ -107,7 +104,7 @@ ColumnLayout {
                 x: 8
                 anchors.verticalCenter: parent.verticalCenter
                 width: 30; height: 30; radius: 15
-                color: st.on ? Colors.primary : Colors.surfaceContainerHighest
+                color: st.on ? Colors.primary : Theme.controlFill
                 Behavior on color { ColorAnimation { duration: 180 } }
                 MaterialIcon {
                     anchors.centerIn: parent
@@ -344,7 +341,7 @@ ColumnLayout {
                         z: -1
                         anchors.fill: parent
                         radius: height / 2
-                        color: seg.active ? Colors.secondaryContainer : Colors.surfaceContainerHighest
+                        color: seg.active ? Colors.secondaryContainer : Theme.controlFill
                         Behavior on color { ColorAnimation { duration: 180 } }
                     }
                     Row {
@@ -447,7 +444,7 @@ ColumnLayout {
             width: 44
             height: 44
             radius: 10
-            color: Colors.surfaceContainerHighest
+            color: Theme.controlFill
             clip: true
 
             MaterialIcon {

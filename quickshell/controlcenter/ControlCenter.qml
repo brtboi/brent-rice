@@ -16,7 +16,7 @@ import "../services"
 // submenu (Wi-Fi, Bluetooth, ...) is one glass card, as if it were one big
 // tile. Pages slide all the way across, clipped to the panel's area. The
 // blur is niri's, live the whole time: BackgroundEffect asks niri to blur
-// behind exactly the visible tiles / card, cut to the panel's clip.
+// the whole panel area (no tint of its own), following the clip.
 //
 // Keys: arrows move focus, Enter/Space activate, Left/Right adjust sliders,
 // Esc goes back from a submenu or closes.
@@ -91,22 +91,14 @@ PanelWindow {
         }
     }
 
-    // niri's live blur behind exactly the visible tiles (home) and submenu
-    // cards, cut to the panel's clip; off for the last bit of a close,
-    // which is a fade.
-    readonly property Region clipRegion: Region { item: panel; intersection: Intersection.Intersect }
+    // niri's live blur behind the whole panel area (around and between the
+    // tiles too, untinted); off for the last bit of a close, which is a fade.
     BackgroundEffect.blurRegion: Region {
+        item: win.shown && win.progress > 0.1 ? panel : null
+        radius: 26
         // Never empty: niri treats an empty blur region as the whole
-        // surface and saturates the entire screen, so the base is 1x1 px.
+        // surface and saturates the entire screen, so "off" is 1x1 px.
         width: 1; height: 1
-        regions: {
-            if (!win.shown || win.progress <= 0.1) return [];
-            let out = [];
-            if (mainSlot.visible) out = out.concat(mainPage.tiles.filter(t => t.visible).map(t => t.blurRegion));
-            for (const sp of [wifiPage, btPage, soundPage, powerPage, kdePage, displayPage])
-                if (sp.visible) out.push(sp.cardRegion);
-            return out.concat([win.clipRegion]);
-        }
     }
 
     // Click outside the panel (below the bar) → close.
@@ -198,7 +190,6 @@ PanelWindow {
                     id: sub
                     property alias source: loader.sourceComponent
                     property alias item: loader.item
-                    readonly property Region cardRegion: Region { item: card; radius: 26 }
                     height: (loader.item?.implicitHeight ?? 0) + panel.pad * 2
                     Glass {
                         id: card

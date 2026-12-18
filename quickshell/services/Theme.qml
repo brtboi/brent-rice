@@ -19,4 +19,7 @@ Singleton {
     readonly property real glassOpacity: 0.75     // ...and its opacity (0 = clear)
     readonly property real glassOutline: 0.55     // outline alpha
     readonly property real glassTileOpacity: 0.75 // cards/buttons inside glass panels
+    // Unlit controls on control-center tiles (slider tracks, segments, icon
+    // circles): a light see-through fill rather than solid dark grey.
+    readonly property color controlFill: Qt.alpha(Colors.surfaceText, 0.12)
 }
