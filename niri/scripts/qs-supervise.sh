@@ -18,6 +18,11 @@ while :; do
     case $s in
         0|130|143) exit "$s" ;;   # clean exit, SIGINT, SIGTERM
     esac
+    # Our niri is gone (logout/relogin): don't restart into the next session
+    # with a stale NIRI_SOCKET; that session starts its own supervisor.
+    if [ -n "$NIRI_SOCKET" ] && [ ! -S "$NIRI_SOCKET" ]; then
+        exit "$s"
+    fi
     now=$(date +%s)
     recent=$(for t in $recent $now; do [ $((now - t)) -lt 30 ] && echo "$t"; done)
     if [ "$(echo "$recent" | wc -l)" -gt 5 ]; then

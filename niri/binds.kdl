@@ -32,20 +32,22 @@ binds {
     Mod+Q repeat=false hotkey-overlay-title="Force quit app (press twice)" { spawn "qs" "ipc" "call" "quit" "ask"; }
 
     // ---------- Focus ----------
-    Mod+Left  hotkey-overlay-title="Focus column left"  { focus-column-left; }
-    Mod+Right hotkey-overlay-title="Focus column right" { focus-column-right; }
-    Mod+Up    hotkey-overlay-title="Focus up (window, then workspace)"   { focus-window-or-workspace-up; }
-    Mod+Down  hotkey-overlay-title="Focus down (window, then workspace)" { focus-window-or-workspace-down; }
-    Mod+Home  hotkey-overlay-title="Focus main monitor (laptop)" { focus-monitor-left; }
-    Mod+End   hotkey-overlay-title="Focus external monitor"      { focus-monitor-right; }
+    // allow-inhibiting=false: these keep working even when an app (Zoom,
+    // VMs, remote desktop) inhibits compositor shortcuts.
+    Mod+Left allow-inhibiting=false  hotkey-overlay-title="Focus column left"  { focus-column-left; }
+    Mod+Right allow-inhibiting=false hotkey-overlay-title="Focus column right" { focus-column-right; }
+    Mod+Up allow-inhibiting=false    hotkey-overlay-title="Focus up (window, then workspace)"   { focus-window-or-workspace-up; }
+    Mod+Down allow-inhibiting=false  hotkey-overlay-title="Focus down (window, then workspace)" { focus-window-or-workspace-down; }
+    Mod+Home allow-inhibiting=false  hotkey-overlay-title="Focus main monitor (laptop)" { focus-monitor-left; }
+    Mod+End allow-inhibiting=false   hotkey-overlay-title="Focus external monitor"      { focus-monitor-right; }
 
     // ---------- Move ----------
-    Mod+Alt+Left  hotkey-overlay-title="Move column left"  { move-column-left; }
-    Mod+Alt+Right hotkey-overlay-title="Move column right" { move-column-right; }
-    Mod+Alt+Up    hotkey-overlay-title="Move window up (or to workspace above)"   { move-window-up-or-to-workspace-up; }
-    Mod+Alt+Down  hotkey-overlay-title="Move window down (or to workspace below)" { move-window-down-or-to-workspace-down; }
-    Mod+Alt+Home  hotkey-overlay-title="Move column to main monitor"     { move-column-to-monitor-left; }
-    Mod+Alt+End   hotkey-overlay-title="Move column to external monitor" { move-column-to-monitor-right; }
+    Mod+Alt+Left allow-inhibiting=false  hotkey-overlay-title="Move column left"  { move-column-left; }
+    Mod+Alt+Right allow-inhibiting=false hotkey-overlay-title="Move column right" { move-column-right; }
+    Mod+Alt+Up allow-inhibiting=false    hotkey-overlay-title="Move window up (or to workspace above)"   { move-window-up-or-to-workspace-up; }
+    Mod+Alt+Down allow-inhibiting=false  hotkey-overlay-title="Move window down (or to workspace below)" { move-window-down-or-to-workspace-down; }
+    Mod+Alt+Home allow-inhibiting=false  hotkey-overlay-title="Move column to main monitor"     { move-column-to-monitor-left; }
+    Mod+Alt+End allow-inhibiting=false   hotkey-overlay-title="Move column to external monitor" { move-column-to-monitor-right; }
 
     // ---------- Snap sizing (Shift+J/L horizontal, Shift+I/K vertical; arrows too) ----------
     Mod+Shift+J hotkey-overlay-title="Window smaller: full → ⅔ → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size.py smaller"; }
@@ -58,54 +60,54 @@ binds {
     Mod+Shift+Down  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap.py down"; }
 
     // ---------- Columns by number (Super+N), workspaces (Super+Shift+N) ----------
-    Mod+1 hotkey-overlay-title="Super+1…9: go to column N" { focus-column 1; }
-    Mod+2 hotkey-overlay-title=null { focus-column 2; }
-    Mod+3 hotkey-overlay-title=null { focus-column 3; }
-    Mod+4 hotkey-overlay-title=null { focus-column 4; }
-    Mod+5 hotkey-overlay-title=null { focus-column 5; }
-    Mod+6 hotkey-overlay-title=null { focus-column 6; }
-    Mod+7 hotkey-overlay-title=null { focus-column 7; }
-    Mod+8 hotkey-overlay-title=null { focus-column 8; }
-    Mod+9 hotkey-overlay-title=null { focus-column 9; }
+    Mod+1 allow-inhibiting=false hotkey-overlay-title="Super+1…9: go to column N" { focus-column 1; }
+    Mod+2 allow-inhibiting=false hotkey-overlay-title=null { focus-column 2; }
+    Mod+3 allow-inhibiting=false hotkey-overlay-title=null { focus-column 3; }
+    Mod+4 allow-inhibiting=false hotkey-overlay-title=null { focus-column 4; }
+    Mod+5 allow-inhibiting=false hotkey-overlay-title=null { focus-column 5; }
+    Mod+6 allow-inhibiting=false hotkey-overlay-title=null { focus-column 6; }
+    Mod+7 allow-inhibiting=false hotkey-overlay-title=null { focus-column 7; }
+    Mod+8 allow-inhibiting=false hotkey-overlay-title=null { focus-column 8; }
+    Mod+9 allow-inhibiting=false hotkey-overlay-title=null { focus-column 9; }
 
-    Mod+Shift+1 hotkey-overlay-title="Super+Shift+1…9: go to workspace N" { focus-workspace 1; }
-    Mod+Shift+2 hotkey-overlay-title=null { focus-workspace 2; }
-    Mod+Shift+3 hotkey-overlay-title=null { focus-workspace 3; }
-    Mod+Shift+4 hotkey-overlay-title=null { focus-workspace 4; }
-    Mod+Shift+5 hotkey-overlay-title=null { focus-workspace 5; }
-    Mod+Shift+6 hotkey-overlay-title=null { focus-workspace 6; }
-    Mod+Shift+7 hotkey-overlay-title=null { focus-workspace 7; }
-    Mod+Shift+8 hotkey-overlay-title=null { focus-workspace 8; }
-    Mod+Shift+9 hotkey-overlay-title=null { focus-workspace 9; }
+    Mod+Shift+1 allow-inhibiting=false hotkey-overlay-title="Super+Shift+1…9: go to workspace N" { focus-workspace 1; }
+    Mod+Shift+2 allow-inhibiting=false hotkey-overlay-title=null { focus-workspace 2; }
+    Mod+Shift+3 allow-inhibiting=false hotkey-overlay-title=null { focus-workspace 3; }
+    Mod+Shift+4 allow-inhibiting=false hotkey-overlay-title=null { focus-workspace 4; }
+    Mod+Shift+5 allow-inhibiting=false hotkey-overlay-title=null { focus-workspace 5; }
+    Mod+Shift+6 allow-inhibiting=false hotkey-overlay-title=null { focus-workspace 6; }
+    Mod+Shift+7 allow-inhibiting=false hotkey-overlay-title=null { focus-workspace 7; }
+    Mod+Shift+8 allow-inhibiting=false hotkey-overlay-title=null { focus-workspace 8; }
+    Mod+Shift+9 allow-inhibiting=false hotkey-overlay-title=null { focus-workspace 9; }
 
-    Mod+Alt+1 hotkey-overlay-title="Super+Alt+1…9: move column to position N" { move-column-to-index 1; }
-    Mod+Alt+2 hotkey-overlay-title=null { move-column-to-index 2; }
-    Mod+Alt+3 hotkey-overlay-title=null { move-column-to-index 3; }
-    Mod+Alt+4 hotkey-overlay-title=null { move-column-to-index 4; }
-    Mod+Alt+5 hotkey-overlay-title=null { move-column-to-index 5; }
-    Mod+Alt+6 hotkey-overlay-title=null { move-column-to-index 6; }
-    Mod+Alt+7 hotkey-overlay-title=null { move-column-to-index 7; }
-    Mod+Alt+8 hotkey-overlay-title=null { move-column-to-index 8; }
-    Mod+Alt+9 hotkey-overlay-title=null { move-column-to-index 9; }
+    Mod+Alt+1 allow-inhibiting=false hotkey-overlay-title="Super+Alt+1…9: move column to position N" { move-column-to-index 1; }
+    Mod+Alt+2 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-index 2; }
+    Mod+Alt+3 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-index 3; }
+    Mod+Alt+4 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-index 4; }
+    Mod+Alt+5 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-index 5; }
+    Mod+Alt+6 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-index 6; }
+    Mod+Alt+7 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-index 7; }
+    Mod+Alt+8 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-index 8; }
+    Mod+Alt+9 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-index 9; }
 
-    Mod+Alt+Shift+1 hotkey-overlay-title="Super+Alt+Shift+1…9: move column to workspace N" { move-column-to-workspace 1; }
-    Mod+Alt+Shift+2 hotkey-overlay-title=null { move-column-to-workspace 2; }
-    Mod+Alt+Shift+3 hotkey-overlay-title=null { move-column-to-workspace 3; }
-    Mod+Alt+Shift+4 hotkey-overlay-title=null { move-column-to-workspace 4; }
-    Mod+Alt+Shift+5 hotkey-overlay-title=null { move-column-to-workspace 5; }
-    Mod+Alt+Shift+6 hotkey-overlay-title=null { move-column-to-workspace 6; }
-    Mod+Alt+Shift+7 hotkey-overlay-title=null { move-column-to-workspace 7; }
-    Mod+Alt+Shift+8 hotkey-overlay-title=null { move-column-to-workspace 8; }
-    Mod+Alt+Shift+9 hotkey-overlay-title=null { move-column-to-workspace 9; }
+    Mod+Alt+Shift+1 allow-inhibiting=false hotkey-overlay-title="Super+Alt+Shift+1…9: move column to workspace N" { move-column-to-workspace 1; }
+    Mod+Alt+Shift+2 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-workspace 2; }
+    Mod+Alt+Shift+3 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-workspace 3; }
+    Mod+Alt+Shift+4 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-workspace 4; }
+    Mod+Alt+Shift+5 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-workspace 5; }
+    Mod+Alt+Shift+6 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-workspace 6; }
+    Mod+Alt+Shift+7 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-workspace 7; }
+    Mod+Alt+Shift+8 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-workspace 8; }
+    Mod+Alt+Shift+9 allow-inhibiting=false hotkey-overlay-title=null { move-column-to-workspace 9; }
 
-    Mod+Page_Up   hotkey-overlay-title=null { focus-workspace-up; }
-    Mod+Page_Down hotkey-overlay-title=null { focus-workspace-down; }
-    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
-    Mod+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
-    Mod+WheelScrollRight { focus-column-right; }
-    Mod+WheelScrollLeft  { focus-column-left; }
-    Mod+Shift+WheelScrollDown { focus-column-right; }
-    Mod+Shift+WheelScrollUp   { focus-column-left; }
+    Mod+Page_Up allow-inhibiting=false   hotkey-overlay-title=null { focus-workspace-up; }
+    Mod+Page_Down allow-inhibiting=false hotkey-overlay-title=null { focus-workspace-down; }
+    Mod+WheelScrollDown allow-inhibiting=false cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp allow-inhibiting=false   cooldown-ms=150 { focus-workspace-up; }
+    Mod+WheelScrollRight allow-inhibiting=false { focus-column-right; }
+    Mod+WheelScrollLeft allow-inhibiting=false  { focus-column-left; }
+    Mod+Shift+WheelScrollDown allow-inhibiting=false { focus-column-right; }
+    Mod+Shift+WheelScrollUp allow-inhibiting=false   { focus-column-left; }
 
     // ---------- Window state ----------
     Mod+R       repeat=false hotkey-overlay-title="Rename workspace" { spawn "qs" "ipc" "call" "bar" "rename"; }
