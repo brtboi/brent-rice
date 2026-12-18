@@ -97,7 +97,7 @@ PanelWindow {
     // over those px (layer-rule `feather` in niri/config.kdl, our niri fork),
     // so the pane has a soft edge rather than a hard one. Off for the last
     // bit of a close, which is a fade.
-    readonly property int feather: 20
+    readonly property int feather: 40
     Item {
         id: blurArea
         x: panel.x - win.feather
@@ -206,12 +206,16 @@ PanelWindow {
                     id: sub
                     property alias source: loader.sourceComponent
                     property alias item: loader.item
-                    Tile {
+                    // Darker than the home tiles: a submenu is long lists of
+                    // white text, which must stay readable over a bright
+                    // window or wallpaper.
+                    Rectangle {
                         x: panel.margin
                         y: panel.margin
                         width: parent.width - panel.margin * 2
                         height: (loader.item?.implicitHeight ?? 0) + panel.pad * 2
                         radius: 20
+                        color: Qt.alpha(Colors.surface, 0.5)
                     }
                     Loader {
                         id: loader

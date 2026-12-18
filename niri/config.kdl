@@ -246,14 +246,14 @@ layer-rule {
     place-within-backdrop true
 }
 // The control center's pane fades in from its edge instead of a hard blur
-// edge (`feather`, our niri fork): its blur region reaches 20 px past the
+// edge (`feather`, our niri fork): its blur region reaches 40 px past the
 // pane (ControlCenter.qml), rounded so the fully blurred part keeps the
 // pane's 26 px corners.
 layer-rule {
     match namespace="^quickshell-cc$"
-    geometry-corner-radius 46
+    geometry-corner-radius 66
     background-effect {
-        feather 20
+        feather 40
     }
 }
 // The launcher and control center: same blur, extra color.
