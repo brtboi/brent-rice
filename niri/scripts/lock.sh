@@ -6,8 +6,11 @@
 lock() { qs ipc call lock lock >/dev/null 2>&1; }
 
 if ! lock; then
-    niri msg action spawn -- "$HOME/.config/niri/scripts/qs-supervise.sh" >/dev/null 2>&1
-    for _ in $(seq 50); do lock && break; sleep 0.1; done
+    # Only start one if there's no quickshell at all: right after login (or a
+    # restart) it's running but not answering yet, and starting a second one
+    # gave two bars.
+    pgrep -x qs >/dev/null || niri msg action spawn -- "$HOME/.config/niri/scripts/qs-supervise.sh" >/dev/null 2>&1
+    for _ in $(seq 100); do lock && break; sleep 0.1; done
 fi
 
 for _ in $(seq 30); do
