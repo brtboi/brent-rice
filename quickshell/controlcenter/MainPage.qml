@@ -17,6 +17,18 @@ ColumnLayout {
     required property var host        // ControlCenter: push(page, opener), close()
     readonly property int gap: 10
 
+    // The home page's tiles float, each with its own blur (see Tile.qml):
+    // every Tile here, outermost only, for ControlCenter's blur region.
+    property var tiles: []
+    function collectTiles(item, out) {
+        for (const c of item.children) {
+            if (c.blurRegion !== undefined) { c.floating = true; out.push(c); }
+            else collectTiles(c, out);
+        }
+        return out;
+    }
+    Component.onCompleted: tiles = collectTiles(root, [])
+
     spacing: gap
 
     component ConnRow: Item {

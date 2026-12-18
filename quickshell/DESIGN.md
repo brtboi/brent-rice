@@ -48,7 +48,7 @@ jitter.
 |---|---|
 | Bar | `Theme.barHeight` 34, transparent |
 | Bar pill | height `Theme.pillHeight` 26, radius = height/2 |
-| Control center panel | width 360, radius 26, padding 12 |
+| Control center | width 360; home: floating tiles (radius 18, each its own blur, no panel); submenus: one glass card (radius 26, padding 12); pages slide fully across |
 | Bar popout card | radius 22, padding 14 (menus 6) |
 | Tile (card inside a panel) | radius 18 |
 | List row / menu row | height 40 (48 with subtitle) / 32, radius 12 / 10 |
