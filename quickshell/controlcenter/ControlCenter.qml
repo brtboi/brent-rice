@@ -93,11 +93,12 @@ PanelWindow {
     }
 
     // niri's live blur behind the whole panel area (around and between the
-    // tiles too, untinted), reaching `feather` px past it: niri fades it in
-    // over those px (layer-rule `feather` in niri/config.kdl, our niri fork),
-    // so the pane has a soft edge rather than a hard one. Off for the last
-    // bit of a close, which is a fade.
-    readonly property int feather: 40
+    // tiles too, untinted), reaching `feather` px past it. niri fades it in
+    // from that outer edge over a wider band (layer-rule `feather` in
+    // niri/config.kdl, our niri fork) that runs on into the pane: no blur at
+    // the outer edge, a little at the pane's edge, full only well inside.
+    // Off for the last bit of a close, which is a fade.
+    readonly property int feather: 32
     Item {
         id: blurArea
         x: panel.x - win.feather
