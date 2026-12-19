@@ -18,17 +18,11 @@ How, given that niri creates and deletes workspaces by itself:
   * The laptop is in charge of names: renaming on the external monitor
     renames the pair.
 
-Independent mode (control center → Displays → "Link workspaces" off):
-while MODE_FILE exists, nothing is linked and our hidden names on empty
-workspaces are dropped, so each monitor is its own desktop. Toggling sends
-SIGUSR1 to apply it right away.
-
 Runs for the whole session (spawn-at-startup in config.kdl).
 """
 import json
 import os
 import select
-import signal
 import socket
 import sys
 import time
@@ -38,11 +32,6 @@ MAIN = "eDP-1"
 MARK = "⁣"
 SETTLE = 0.08               # s of quiet before reconciling
 DEBUG = "--debug" in sys.argv
-MODE_FILE = os.path.expanduser("~/.local/state/niri/ws-independent")
-
-
-def independent():
-    return os.path.exists(MODE_FILE)
 
 
 def log(*a):
@@ -124,7 +113,7 @@ class Sync:
         first = not self.prev_active
         changed = [o for o, wid in active.items() if self.prev_active.get(o) != wid]
         self.prev_active = active
-        if first or independent():
+        if first:
             return
         if not xout or MAIN not in active or xout not in active:
             return
@@ -184,14 +173,6 @@ class Sync:
 
         m_list, x_list, xout = self.lists()
         if not m_list:
-            return
-        if independent():
-            # Each monitor on its own: let empty helper workspaces go.
-            self.pairs = {}
-            self.had_external = False
-            for w in m_list + x_list:
-                if is_hidden(w["name"]) and not occupied(w) and not w["is_active"]:
-                    act("UnsetWorkspaceName", reference={"Id": w["id"]})
             return
         if not x_list:
             # Laptop only (external unplugged; niri moved its workspaces
@@ -297,24 +278,11 @@ def run():
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.connect(SOCK)
     s.sendall(b'"EventStream"\n')
-    wake_r, wake_w = socket.socketpair()
-    wake_r.setblocking(False)
-    wake_w.setblocking(False)
-    signal.set_wakeup_fd(wake_w.fileno())
     buf = b""
     due = None
     while True:
         timeout = None if due is None else max(0, due - time.monotonic())
-        ready, _, _ = select.select([s, wake_r], [], [], timeout)
-        if wake_r in ready:             # SIGUSR1: mode toggled
-            try:
-                wake_r.recv(64)
-            except BlockingIOError:
-                pass
-            log("mode:", "independent" if independent() else "linked")
-            sync.prev_active = {}
-            due = time.monotonic()
-            ready = [r for r in ready if r is not wake_r]
+        ready, _, _ = select.select([s], [], [], timeout)
         if ready:
             chunk = s.recv(65536)
             if not chunk:
@@ -335,7 +303,6 @@ def run():
 
 
 def main():
-    signal.signal(signal.SIGUSR1, lambda *_: None)
     if not SOCK:
         sys.exit("NIRI_SOCKET not set")
     while True:                 # reconnect if niri restarts the socket
