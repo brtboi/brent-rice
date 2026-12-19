@@ -207,8 +207,8 @@ ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 6
                 icon: "settings"
-                title: "Sound Settings…"
-                onActivated: { root.host.close(); Ui.launch(["kcmshell6", "kcm_pulseaudio"]); }
+                title: (root.host.embedded ?? false) ? "Advanced (KDE)…" : "Sound Settings…"
+                onActivated: (root.host.embedded ?? false) ? Ui.launch(["kcmshell6", "kcm_pulseaudio"]) : Settings.show("sound")
             }
         }
     }

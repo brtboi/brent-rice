@@ -165,8 +165,8 @@ ColumnLayout {
         ListRow {
             Layout.fillWidth: true
             icon: "settings"
-            title: "Bluetooth Settings…"
-            onActivated: { root.host.close(); Ui.launch(["kcmshell6", "kcm_bluetooth"]); }
+            title: (root.host.embedded ?? false) ? "Advanced (KDE)…" : "Bluetooth Settings…"
+            onActivated: (root.host.embedded ?? false) ? Ui.launch(["kcmshell6", "kcm_bluetooth"]) : Settings.show("bluetooth")
         }
     }
 }

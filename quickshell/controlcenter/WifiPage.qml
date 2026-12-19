@@ -170,8 +170,10 @@ ColumnLayout {
         ListRow {
             Layout.fillWidth: true
             icon: "settings"
-            title: "Wi-Fi Settings…"
-            onActivated: Network.openSettings()
+            // Control center: our Settings app. Inside it: KDE's module
+            // (enterprise Wi-Fi, VPN, IP settings).
+            title: (root.host.embedded ?? false) ? "Advanced (KDE)…" : "Wi-Fi Settings…"
+            onActivated: (root.host.embedded ?? false) ? Network.openSettings() : Settings.show("network")
         }
     }
 

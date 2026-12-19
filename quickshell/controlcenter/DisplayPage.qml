@@ -142,4 +142,17 @@ ColumnLayout {
             }
         }
     }
+
+    Tile {
+        Layout.fillWidth: true
+        implicitHeight: 52
+        visible: !(root.host.embedded ?? false)
+        ListRow {
+            anchors.fill: parent
+            anchors.margins: 6
+            icon: "settings"
+            title: "Display Settings…"
+            onActivated: Settings.show("display")
+        }
+    }
 }
