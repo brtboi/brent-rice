@@ -224,6 +224,22 @@ window-rule {
     open-floating false
 }
 
+// Duplicate display (scripts/display-mode.sh): wl-mirror's copy of the
+// laptop screen, fullscreen on the external monitor, without taking focus.
+window-rule {
+    match app-id=r#"wl.mirror"#
+    open-fullscreen true
+    open-focused false
+    geometry-corner-radius 0
+    clip-to-geometry false
+    focus-ring {
+        off
+    }
+    shadow {
+        off
+    }
+}
+
 // All key bindings live here (kept separate so themes/shells can add their own files).
 include "binds.kdl"
 // Wallpaper colours (focus ring), written by scripts/theme.py.

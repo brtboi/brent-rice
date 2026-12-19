@@ -15,10 +15,19 @@ ColumnLayout {
     property var outputs: []       // [{ name, model, on, mode, scale, internal }]
     readonly property int enabledCount: outputs.filter(o => o.on).length
     readonly property var scales: [1, 1.25, 1.5, 1.75, 2]
+    // "extend" or "duplicate" (niri/scripts/display-mode.sh).
+    property string mode: "extend"
+    readonly property string modeScript: Quickshell.env("HOME") + "/.config/niri/scripts/display-mode.sh"
 
     spacing: 8
 
-    function refresh() { query.running = true; }
+    function refresh() { query.running = true; modeQuery.running = true; }
+    function setMode(m) {
+        if (m === mode) return;
+        mode = m;
+        modeSetter.command = [modeScript, m];
+        modeSetter.running = true;
+    }
     function apply(args) {
         Ui.quiet(2500);   // relayout events from this change aren't user actions
         setter.command = ["niri", "msg", "output"].concat(args);
@@ -49,12 +58,64 @@ ColumnLayout {
         }
     }
     Process { id: setter; onExited: root.refresh() }
+    Process {
+        id: modeQuery
+        running: true
+        command: [root.modeScript, "status"]
+        stdout: StdioCollector { onStreamFinished: root.mode = text.trim() || "extend" }
+    }
+    // Re-read after a second: wl-mirror may fail to start (not installed).
+    Process { id: modeSetter; onExited: modeRecheck.restart() }
+    Timer { id: modeRecheck; interval: 1000; onTriggered: modeQuery.running = true }
 
     PageHeader {
         Layout.fillWidth: true
         title: "Displays"
         showBack: !(root.host.embedded ?? false)
         onBack: root.host.pop()
+    }
+
+    // Extend | Duplicate, once there's a second display.
+    Tile {
+        Layout.fillWidth: true
+        implicitHeight: 46
+        visible: root.enabledCount > 1
+        Row {
+            anchors.centerIn: parent
+            spacing: 6
+            Repeater {
+                model: [["extend", "splitscreen_right", "Extend"], ["duplicate", "content_copy", "Duplicate"]]
+                Focusable {
+                    id: seg
+                    required property var modelData
+                    readonly property bool active: root.mode === modelData[0]
+                    width: 150; height: 32
+                    layerColor: active ? Colors.secondaryContainerText : Colors.surfaceText
+                    onActivated: root.setMode(modelData[0])
+                    Rectangle {
+                        z: -1
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: seg.active ? Colors.secondaryContainer : Colors.surfaceContainerHighest
+                    }
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        MaterialIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon: seg.modelData[1]
+                            size: 16
+                            color: seg.active ? Colors.secondaryContainerText : Colors.surfaceText
+                        }
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: seg.modelData[2]
+                            color: seg.active ? Colors.secondaryContainerText : Colors.surfaceText
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Repeater {
