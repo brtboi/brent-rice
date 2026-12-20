@@ -23,12 +23,12 @@ ShellRoot {
         Bar {}
     }
 
-    ControlCenter {}
-    LauncherPanel {}
+    Variants { model: Quickshell.screens; ControlCenter {} }
+    Variants { model: Quickshell.screens; LauncherPanel {} }
     Popups {}
     MoveCursor {}
     Snipper {}
-    ShortcutViewer {}
+    Variants { model: Quickshell.screens; ShortcutViewer {} }
     PickerPanel {}
     ForceQuitDialog {}
     WallpaperPicker {}

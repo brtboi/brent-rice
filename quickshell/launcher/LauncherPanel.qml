@@ -23,8 +23,15 @@ import "../services"
 PanelWindow {
     id: win
 
-    readonly property var targetScreen: Quickshell.screens.find(s => s.name === Launcher.output) ?? Quickshell.screens[0]
-    readonly property bool shown: Launcher.open || progress > 0
+    // One of these per screen (Variants in shell.qml); only the one on the
+    // target screen opens. Moving a single window between screens instead
+    // crashes Qt Wayland (QWaylandSurface::oldestEnteredScreen on a freed
+    // screen), reliably when it opens on one monitor, then the other.
+    required property var modelData
+    readonly property var targetScreen: modelData
+    readonly property bool here: (Quickshell.screens.find(s => s.name === Launcher.output) ?? Quickshell.screens[0])?.name === modelData?.name
+    readonly property bool isOpen: Launcher.open && here
+    readonly property bool shown: win.isOpen || progress > 0
     readonly property int pillHeight: 56
     readonly property int pillRadius: 28
     readonly property int rowHeight: 52
@@ -41,21 +48,21 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-launcher"
-    WlrLayershell.keyboardFocus: Launcher.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     visible: true
 
-    property real progress: Launcher.open ? 1 : 0
+    property real progress: win.isOpen ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: Launcher.open ? 300 : 200
-            easing.type: Launcher.open ? Easing.OutQuint : Easing.OutCubic
+            duration: win.isOpen ? 300 : 200
+            easing.type: win.isOpen ? Easing.OutQuint : Easing.OutCubic
         }
     }
 
     Connections {
         target: Launcher
         function onOpenChanged() {
-            if (Launcher.open) {
+            if (win.isOpen) {
                 input.text = "";
                 list.currentIndex = 0;
                 win.resetPointer();
@@ -93,7 +100,7 @@ PanelWindow {
     // Click outside → close.
     MouseArea {
         anchors.fill: parent
-        enabled: Launcher.open
+        enabled: win.isOpen
         onClicked: Launcher.hide()
     }
 
@@ -104,7 +111,7 @@ PanelWindow {
     // scales in from its top centre). The blur waits until the content is
     // half faded in, and goes as soon as it starts closing.
     readonly property real scaleNow: 0.97 + 0.03 * progress
-    readonly property bool blurOn: Launcher.open && progress > 0.25
+    readonly property bool blurOn: win.isOpen && progress > 0.25
     Item {
         id: pillArea
         x: stack.x + stack.width * (1 - win.scaleNow) / 2

@@ -24,9 +24,16 @@ import "../services"
 PanelWindow {
     id: win
 
-    readonly property var targetScreen: Quickshell.screens.find(s => s.name === Ui.ccOutput) ?? Quickshell.screens[0]
+    // One of these per screen (Variants in shell.qml); only the one on the
+    // target screen opens. Moving a single window between screens instead
+    // crashes Qt Wayland (QWaylandSurface::oldestEnteredScreen on a freed
+    // screen), reliably when it opens on one monitor, then the other.
+    required property var modelData
+    readonly property var targetScreen: modelData
+    readonly property bool here: (Quickshell.screens.find(s => s.name === Ui.ccOutput) ?? Quickshell.screens[0])?.name === modelData?.name
+    readonly property bool isOpen: Ui.ccOpen && here
     readonly property int fullHeight: host.height
-    readonly property bool shown: Ui.ccOpen || progress > 0
+    readonly property bool shown: win.isOpen || progress > 0
 
     screen: targetScreen
     anchors { top: true; right: true }
@@ -39,15 +46,15 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-cc"
-    WlrLayershell.keyboardFocus: Ui.ccOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     visible: true
 
     // 0 = closed, 1 = open; drives the drop-down animation.
-    property real progress: Ui.ccOpen ? 1 : 0
+    property real progress: win.isOpen ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: Ui.ccOpen ? 320 : 220
-            easing.type: Ui.ccOpen ? Easing.OutQuint : Easing.OutCubic
+            duration: win.isOpen ? 320 : 220
+            easing.type: win.isOpen ? Easing.OutQuint : Easing.OutCubic
         }
     }
 
@@ -78,7 +85,7 @@ PanelWindow {
     Connections {
         target: Ui
         function onCcOpenChanged() {
-            if (Ui.ccOpen) {
+            if (win.isOpen) {
                 win.page = "main";
                 win.openers = [];
                 CcNav.keyboard = false;
@@ -87,6 +94,7 @@ PanelWindow {
             }
         }
         function onCcPageRequested(page) {
+            if (!win.here) return;
             if (page === "main") { win.page = "main"; win.openers = []; Qt.callLater(() => CcNav.focusFirst(mainPage)); }
             else if (page !== win.page) win.push(page);
         }
@@ -116,7 +124,7 @@ PanelWindow {
     // Click outside the panel (below the bar) → close.
     MouseArea {
         anchors.fill: parent
-        enabled: Ui.ccOpen
+        enabled: win.isOpen
         onClicked: win.close()
     }
 

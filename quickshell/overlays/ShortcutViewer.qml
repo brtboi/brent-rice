@@ -18,8 +18,15 @@ import "../services"
 PanelWindow {
     id: win
 
-    readonly property var targetScreen: Quickshell.screens.find(s => s.name === Shortcuts.output) ?? Quickshell.screens[0]
-    readonly property bool shown: Shortcuts.open || progress > 0
+    // One of these per screen (Variants in shell.qml); only the one on the
+    // target screen opens. Moving a single window between screens instead
+    // crashes Qt Wayland (QWaylandSurface::oldestEnteredScreen on a freed
+    // screen), reliably when it opens on one monitor, then the other.
+    required property var modelData
+    readonly property var targetScreen: modelData
+    readonly property bool here: (Quickshell.screens.find(s => s.name === Shortcuts.output) ?? Quickshell.screens[0])?.name === modelData?.name
+    readonly property bool isOpen: Shortcuts.open && here
+    readonly property bool shown: win.isOpen || progress > 0
 
     screen: targetScreen
     anchors { top: true; left: true }
@@ -31,13 +38,13 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-keys"
-    WlrLayershell.keyboardFocus: Shortcuts.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    property real progress: Shortcuts.open ? 1 : 0
+    property real progress: win.isOpen ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: Shortcuts.open ? 300 : 200
-            easing.type: Shortcuts.open ? Easing.OutQuint : Easing.OutCubic
+            duration: win.isOpen ? 300 : 200
+            easing.type: win.isOpen ? Easing.OutQuint : Easing.OutCubic
         }
     }
 
@@ -53,7 +60,7 @@ PanelWindow {
     Connections {
         target: Shortcuts
         function onOpenChanged() {
-            if (!Shortcuts.open) return;
+            if (!win.isOpen) return;
             input.text = "";
             win.hoverKey = "";
             win.lookupKey = "";
@@ -141,12 +148,12 @@ PanelWindow {
     // Click outside → close.
     MouseArea {
         anchors.fill: parent
-        enabled: Shortcuts.open
+        enabled: win.isOpen
         onClicked: Shortcuts.hide()
     }
 
     readonly property real scaleNow: 0.97 + 0.03 * progress
-    readonly property bool blurOn: Shortcuts.open && progress > 0.25
+    readonly property bool blurOn: win.isOpen && progress > 0.25
     Item {
         id: cardArea
         x: card.x + card.width * (1 - win.scaleNow) / 2
