@@ -6,8 +6,8 @@ import QtQuick.Layouts
 import "../components"
 import "../services"
 
-// Compact CPU / RAM / GPU / temp readout. Values turn tertiary when busy
-// and error-colored when maxed. Click (left or right) opens a glass popout
+// Compact CPU / RAM / GPU / temp readout. Two colors only: normal, or
+// error-colored (red) when maxed (90+). Click (left or right) opens a glass popout
 // with meters and the apps using the most CPU / memory, each of which can
 // be ended; middle click opens Plasma System Monitor.
 Pill {
@@ -35,9 +35,8 @@ Pill {
         property string icon
         property string label
         property real level: 0       // 0..100, drives the warning color
-        readonly property color tint: level >= 90 ? Colors.error
-                                    : level >= 70 ? Colors.tertiary
-                                    : Colors.surfaceVariantText
+        readonly property bool maxed: level >= 90
+        readonly property color tint: maxed ? Colors.error : Colors.surfaceVariantText
         spacing: 3
 
         MaterialIcon {
@@ -45,7 +44,8 @@ Pill {
             icon: stat.icon
             size: 14
             fill: 1
-            color: stat.level >= 70 ? stat.tint : Colors.primary
+            color: stat.maxed ? Colors.error : Colors.primary
+            Behavior on color { ColorAnimation { duration: 200 } }
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -198,7 +198,7 @@ Pill {
                 width: parent.width * Math.max(0, Math.min(1, meter.level / 100))
                 height: parent.height
                 radius: 2
-                color: meter.level >= 90 ? Colors.error : meter.level >= 70 ? Colors.tertiary : Colors.primary
+                color: meter.level >= 90 ? Colors.error : Colors.primary
                 Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
             }
         }
