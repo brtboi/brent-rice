@@ -31,15 +31,20 @@ import "../services"
 PanelWindow {
     id: win
 
-    readonly property var targetScreen: Quickshell.screens.find(s => s.name === Wallpaper.output) ?? Quickshell.screens[0]
+    // One per screen (Variants in shell.qml), like the control center:
+    // moving one window between screens crashes Qt Wayland.
+    required property var modelData
+    readonly property var targetScreen: modelData
+    readonly property bool here: (Quickshell.screens.find(s => s.name === Wallpaper.output) ?? Quickshell.screens[0])?.name === modelData?.name
+    readonly property bool isOpen: Wallpaper.open && here
     readonly property real sw: targetScreen?.width ?? 1280
     readonly property real sh: targetScreen?.height ?? 800
     // Wait for the first image so the fade never shows black, then stay up
     // until closed (while stepping fast both slots can be loading at once;
     // that used to fade the picker out and show the windows).
     property bool appeared: false     // set when the first layer shows, cleared on close
-    readonly property bool want: Wallpaper.open && (appeared || Wallpaper.files.length === 0)
-    readonly property bool shown: Wallpaper.open || progress > 0
+    readonly property bool want: win.isOpen && (appeared || Wallpaper.files.length === 0)
+    readonly property bool shown: win.isOpen || progress > 0
 
     screen: targetScreen
     anchors { top: true; left: true }
@@ -51,7 +56,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-wallpaper"
-    WlrLayershell.keyboardFocus: Wallpaper.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     property real progress: want ? 1 : 0
     Behavior on progress {
@@ -87,7 +92,7 @@ PanelWindow {
     property int thumbsLoaded: 0
     property bool preload: false
     onThumbsLoadedChanged: if (thumbsLoaded >= Wallpaper.files.length) preload = true
-    Timer { running: Wallpaper.open && !win.preload; interval: 1500; onTriggered: win.preload = true }
+    Timer { running: win.isOpen && !win.preload; interval: 1500; onTriggered: win.preload = true }
     property var frontSlot: null       // the selected picture's layer (crop math, info label)
     function layerFor(p) {
         for (let i = 0; i < layers.count; i++) {
@@ -112,9 +117,9 @@ PanelWindow {
     }
     Connections {
         target: Wallpaper
-        function onSelectedChanged() { if (Wallpaper.open && Wallpaper.selected) win.showPath(Wallpaper.selected, win.progress > 0); }
+        function onSelectedChanged() { if (win.isOpen && Wallpaper.selected) win.showPath(Wallpaper.selected, win.progress > 0); }
         function onOpenChanged() {
-            if (!Wallpaper.open) { win.appeared = false; win.frontSlot = null; win.preload = false; win.thumbsLoaded = 0; return; }
+            if (!win.isOpen) { win.appeared = false; win.frontSlot = null; win.preload = false; win.thumbsLoaded = 0; return; }
             keys.forceActiveFocus();
         }
     }
@@ -134,7 +139,7 @@ PanelWindow {
             model: win.shown ? Wallpaper.files : []
             delegate: Layer {}
             onItemAdded: (i, item) => {
-                if (Wallpaper.open && item.path === Wallpaper.selected) win.showPath(item.path, false);
+                if (win.isOpen && item.path === Wallpaper.selected) win.showPath(item.path, false);
             }
         }
     }
@@ -252,7 +257,7 @@ PanelWindow {
     MouseArea {
         id: cropArea
         anchors.fill: preview
-        enabled: Wallpaper.open && Wallpaper.editing     // cropping is part of edit mode
+        enabled: win.isOpen && Wallpaper.editing     // cropping is part of edit mode
         acceptedButtons: Qt.LeftButton
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property point start
@@ -299,7 +304,7 @@ PanelWindow {
     // could take it from `keys`).
     Shortcut {
         sequences: ["Escape"]
-        enabled: Wallpaper.open
+        enabled: win.isOpen
         context: Qt.WindowShortcut
         onActivated: Wallpaper.editing ? Wallpaper.editing = false : Wallpaper.hide()
     }

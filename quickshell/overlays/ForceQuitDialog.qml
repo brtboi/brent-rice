@@ -15,8 +15,13 @@ import "../services"
 PanelWindow {
     id: win
 
-    readonly property var targetScreen: Quickshell.screens.find(s => s.name === ForceQuit.output) ?? Quickshell.screens[0]
-    readonly property bool shown: ForceQuit.open || progress > 0
+    // One per screen (Variants in shell.qml), like the control center:
+    // moving one window between screens crashes Qt Wayland.
+    required property var modelData
+    readonly property var targetScreen: modelData
+    readonly property bool here: (Quickshell.screens.find(s => s.name === ForceQuit.output) ?? Quickshell.screens[0])?.name === modelData?.name
+    readonly property bool isOpen: ForceQuit.open && here
+    readonly property bool shown: win.isOpen || progress > 0
     readonly property var t: ForceQuit.target
 
     screen: targetScreen
@@ -29,13 +34,13 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-quit"
-    WlrLayershell.keyboardFocus: ForceQuit.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    property real progress: ForceQuit.open ? 1 : 0
+    property real progress: win.isOpen ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: ForceQuit.open ? 160 : 130
-            easing.type: ForceQuit.open ? Easing.OutQuint : Easing.OutCubic
+            duration: win.isOpen ? 160 : 130
+            easing.type: win.isOpen ? Easing.OutQuint : Easing.OutCubic
         }
     }
 
@@ -52,7 +57,7 @@ PanelWindow {
     Connections {
         target: ForceQuit
         function onOpenChanged() {
-            if (!ForceQuit.open) return;
+            if (!win.isOpen) return;
             keys.forceActiveFocus();
             popAnim.restart();
         }
@@ -76,14 +81,14 @@ PanelWindow {
     // Any click outside the buttons cancels.
     MouseArea {
         anchors.fill: parent
-        enabled: ForceQuit.open
+        enabled: win.isOpen
         acceptedButtons: Qt.AllButtons
         onPressed: ForceQuit.cancel()
     }
 
     // Open: the pop; close: shrink a bit while fading.
-    readonly property real scaleNow: ForceQuit.open ? pop : 0.94 + 0.06 * progress
-    readonly property bool blurOn: ForceQuit.open && progress > 0.25
+    readonly property real scaleNow: win.isOpen ? pop : 0.94 + 0.06 * progress
+    readonly property bool blurOn: win.isOpen && progress > 0.25
     Item {
         id: cardArea
         x: card.x + card.width * (1 - win.scaleNow) / 2

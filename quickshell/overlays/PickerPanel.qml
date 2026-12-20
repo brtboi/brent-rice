@@ -21,8 +21,13 @@ import "../services"
 PanelWindow {
     id: win
 
-    readonly property var targetScreen: Quickshell.screens.find(s => s.name === Picker.output) ?? Quickshell.screens[0]
-    readonly property bool shown: Picker.open || progress > 0
+    // One per screen (Variants in shell.qml), like the control center:
+    // moving one window between screens crashes Qt Wayland.
+    required property var modelData
+    readonly property var targetScreen: modelData
+    readonly property bool here: (Quickshell.screens.find(s => s.name === Picker.output) ?? Quickshell.screens[0])?.name === modelData?.name
+    readonly property bool isOpen: Picker.open && here
+    readonly property bool shown: win.isOpen || progress > 0
     readonly property int cols: 8
     readonly property string emojiFont: "Noto Color Emoji"
 
@@ -36,13 +41,13 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-picker"
-    WlrLayershell.keyboardFocus: Picker.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    property real progress: Picker.open ? 1 : 0
+    property real progress: win.isOpen ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: Picker.open ? 280 : 200
-            easing.type: Picker.open ? Easing.OutQuint : Easing.OutCubic
+            duration: win.isOpen ? 280 : 200
+            easing.type: win.isOpen ? Easing.OutQuint : Easing.OutCubic
         }
     }
 
@@ -51,8 +56,8 @@ PanelWindow {
 
     Connections {
         target: Picker
-        function onOpenChanged() { if (Picker.open) win.reset(); }
-        function onTabChanged() { if (Picker.open) win.reset(); }
+        function onOpenChanged() { if (win.isOpen) win.reset(); }
+        function onTabChanged() { if (win.isOpen) win.reset(); }
     }
     function reset() {
         search.text = "";
@@ -168,12 +173,12 @@ PanelWindow {
     // Click outside → close.
     MouseArea {
         anchors.fill: parent
-        enabled: Picker.open
+        enabled: win.isOpen
         onClicked: Picker.hide()
     }
 
     readonly property real scaleNow: 0.96 + 0.04 * progress
-    readonly property bool blurOn: Picker.open && progress > 0.25
+    readonly property bool blurOn: win.isOpen && progress > 0.25
     Item {
         id: cardArea
         x: card.x + card.width * (1 - win.scaleNow) / 2
