@@ -173,6 +173,13 @@ FloatingWindow {
         ColumnLayout {
             spacing: 14
             DisplayPage { Layout.fillWidth: true; host: pageHost }
+            Group { title: "Arrangement" }
+            DisplayArrange { Layout.fillWidth: true }
+            SwitchRow {
+                title: "Match display sizes for the pointer"
+                subtitle: "The pointer crosses to the other display at the same height on your desk, not the same pixel row (like LittleBigMouse)"
+                key: "pointer.physical-crossing"
+            }
             Group { title: "Brightness"; visible: Brightness.available }
             Slider {
                 Layout.fillWidth: true

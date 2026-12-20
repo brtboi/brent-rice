@@ -43,6 +43,10 @@ Singleton {
         Ui.closeCc();
         Ui.popout = "";
         refresh();
+        // Already open: bring it to the front (it may be on another
+        // workspace or behind other windows).
+        if (open)
+            Quickshell.execDetached(["sh", "-c", "niri msg -j windows | jq -r '.[] | select(.app_id == \"org.quickshell\" and .title == \"Settings\") | .id' | head -1 | xargs -r -I{} niri msg action focus-window --id {}"]);
         open = true;
     }
     function hide() { open = false; }
