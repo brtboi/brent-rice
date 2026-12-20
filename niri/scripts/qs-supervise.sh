@@ -11,6 +11,18 @@
 # so a crash just exits and we restart it here.
 export QS_DISABLE_CRASH_HANDLER=1
 
+# Only one supervisor: starting this one replaces any other (supervisor
+# first, so it can't bring its quickshell back), then their quickshell.
+# Restart the shell by just running this script again.
+for pid in $(pgrep -f 'qs-supervise\.sh'); do
+    [ "$pid" != "$$" ] && kill "$pid" 2>/dev/null
+done
+if pgrep -x qs >/dev/null; then
+    pkill -x qs
+    for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x qs >/dev/null || break; sleep 0.1; done
+    pkill -9 -x qs 2>/dev/null
+fi
+
 recent=""
 while :; do
     qs "$@"
