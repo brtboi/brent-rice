@@ -65,6 +65,10 @@ function texKeywords(src) {
 function typeset(src, tex, color) {
     if (!src.trim()) return null;
     if (tex) src = texKeywords(src);
+    else src = src.replace(/\s+(at|where)\s+/g, ' " $1 " ')    // words, not a*t
+                  .replace(/\bcbrt\(/g, "root(3)(")              // AsciiMath has no cbrt
+                  .replace(/\broot\(([^(),]+),\s*([^()]+)\)/g, "root($2)($1)")   // qalc's root(x, n)
+                  .replace(/\blog(2|10)\(/g, "log_$1(");
     try {
         const doc = tex ? texDoc : amDoc;
         const node = doc.convert(src, { display: true, em: 2 * EX, ex: EX, containerWidth: 4000 });
@@ -182,8 +186,20 @@ function plainToQalc(s) {
     // "15% of 80": qalc reads "of" as something else; it's 15% * 80.
     s = s.replace(/%\s*of\b/g, "% *");
 
-    // d/dx f  →  diff(f, x)
-    s = s.replace(/\bd\/d([a-zA-Z])\s*(.+)$/, (_, v, f) => `diff(${f}, ${v})`);
+    // "... at x = 2" (or "where"): evaluate there. qalc would read "at" as
+    // attotonnes. For a derivative: diff(f, x, 1, 2); otherwise qalc's own
+    // "where x = 2".
+    let at = null;
+    s = s.replace(/\s+(?:at|where)\s+([a-zA-Z])\s*=\s*(.+)$/, (_, v, a) => { at = { v, a: a.trim() }; return ""; });
+
+    // d/dx f  →  diff(f, x)   (at a point: diff(f, x, 1, a))
+    let diffed = false;
+    s = s.replace(/\bd\/d([a-zA-Z])\s*(.+)$/, (_, v, f) => {
+        diffed = true;
+        const g = escVar(f, v), ev = esc(v);
+        return at && at.v === v ? `diff(${g}, ${ev}, 1, ${at.a})` : `diff(${g}, ${ev})`;
+    });
+    if (at && !(diffed && s.includes(`, 1, ${at.a})`))) s += ` where ${at.v} = ${at.a}`;
 
     // int_a^b f dx  /  int f dx  →  integrate(f, x[, a, b])
     let m = /\bint(?![a-zA-Z0-9])/.exec(s);   // also "int_0^1" (_ is a word char)
@@ -230,6 +246,7 @@ function resultToAscii(r) {
     return r.replace(/\s*\|\|\s*/g, " \\ \\ \\ ")     // "x = 2 || x = -2"
             .replace(/\binfinity\b/g, "oo")
             .replace(/≈/g, "~~")
+            .replace(/\bcbrt\(/g, "root(3)(")         // AsciiMath has no cbrt
             .replace(/\bsqrt\(/g, "sqrt(");
 }
 
