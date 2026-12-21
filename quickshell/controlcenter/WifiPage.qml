@@ -29,12 +29,8 @@ ColumnLayout {
         onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
     }
 
-    // One flat list (no card inside the panel).
-    ColumnLayout {
-        id: body
-        Layout.fillWidth: true
-        spacing: 2
-
+    // Bubbles: networks, then speed test + settings.
+    Group {
         Label {
             Layout.fillWidth: true
             Layout.margins: 8
@@ -133,17 +129,9 @@ ColumnLayout {
             secondary: true
             wrapMode: Text.Wrap
         }
+    }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-            Layout.topMargin: 2
-            Layout.bottomMargin: 2
-            implicitHeight: 1
-            color: Colors.outlineVariant
-        }
-
+    Group {
         // Connection quality (measured only while this page is open) and an
         // on-demand speed test.
         ListRow {

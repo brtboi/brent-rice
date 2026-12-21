@@ -155,7 +155,6 @@ PanelWindow {
         Item {
             id: panel
 
-            readonly property int pad: 12       // inside a submenu's card
             readonly property int margin: 12    // blurred pane around the tiles / card
             readonly property real eased: win.progress
 
@@ -186,7 +185,7 @@ PanelWindow {
                 id: host
                 width: panel.width
                 height: panel.margin * 2 + (win.page === "main" ? mainPage.implicitHeight
-                      : (win.pageItem(win.page)?.implicitHeight ?? 0) + panel.pad * 2)
+                      : (win.pageItem(win.page)?.implicitHeight ?? 0))
                 Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
                 // Pages have a fixed left-to-right order (main first, then the
@@ -215,25 +214,18 @@ PanelWindow {
                     MainPage { id: mainPage; x: panel.margin; y: panel.margin; width: host.width - panel.margin * 2; host: win }
                 }
 
-                // A submenu: one card, styled like one big tile.
+                // A submenu: its header and bubbles, straight on the blur.
                 component SubPage: PageSlot {
                     id: sub
                     property alias source: loader.sourceComponent
                     property alias item: loader.item
-                    // Same frosted glass + rim light as the home tiles (the
-                    // blur's brightness cap keeps the text readable).
-                    Tile {
+                    // No card of its own: the page's bubbles (Group / Tile)
+                    // sit straight on the blur, like the home page's tiles.
+                    Loader {
+                        id: loader
                         x: panel.margin
                         y: panel.margin
                         width: parent.width - panel.margin * 2
-                        height: (loader.item?.implicitHeight ?? 0) + panel.pad * 2
-                        radius: 20
-                    }
-                    Loader {
-                        id: loader
-                        x: panel.margin + panel.pad
-                        y: panel.margin + panel.pad
-                        width: parent.width - (panel.margin + panel.pad) * 2
                         active: sub.current || sub.visible
                     }
                 }

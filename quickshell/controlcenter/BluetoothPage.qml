@@ -74,12 +74,8 @@ ColumnLayout {
         onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
     }
 
-    // One flat list (no card inside the panel).
-    ColumnLayout {
-        id: body
-        Layout.fillWidth: true
-        spacing: 2
-
+    // Bubbles: paired devices, pairing, settings.
+    Group {
         Label {
             Layout.fillWidth: true
             Layout.margins: 8
@@ -124,8 +120,12 @@ ColumnLayout {
             }
         }
 
-        // Pair new device: a switch-like row that starts / stops the scan,
-        // then what it finds.
+    }
+
+    // Pair new device: a switch-like row that starts / stops the scan,
+    // then what it finds.
+    Group {
+        visible: root.adapter?.enabled ?? false
         ListRow {
             Layout.fillWidth: true
             visible: root.adapter?.enabled ?? false
@@ -160,17 +160,9 @@ ColumnLayout {
                 }
             }
         }
+    }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-            Layout.topMargin: 2
-            Layout.bottomMargin: 2
-            implicitHeight: 1
-            color: Colors.outlineVariant
-        }
-
+    Group {
         ListRow {
             Layout.fillWidth: true
             icon: "settings"
