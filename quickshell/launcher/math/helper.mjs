@@ -62,13 +62,20 @@ function texKeywords(src) {
     return s;
 }
 
+// Functions AsciiMath already typesets (upright name or a symbol).
+const AM_FUNCS = new Set(("sin cos tan sec csc cot arcsin arccos arctan sinh cosh tanh sech csch coth " +
+    "exp log ln det dim mod gcd lcm lub glb min max sqrt root abs floor ceil norm").split(" "));
+
 function typeset(src, tex, color) {
     if (!src.trim()) return null;
     if (tex) src = texKeywords(src);
     else src = src.replace(/\s+(at|where)\s+/g, ' " $1 " ')    // words, not a*t
                   .replace(/\bcbrt\(/g, "root(3)(")              // AsciiMath has no cbrt
                   .replace(/\broot\(([^(),]+),\s*([^()]+)\)/g, "root($2)($1)")   // qalc's root(x, n)
-                  .replace(/\blog(2|10)\(/g, "log_$1(");
+                  .replace(/\blog(2|10)\(/g, "log_$1(")
+                  // Other function names AsciiMath doesn't know (rand,
+                  // randbetween, gcd-likes...): upright words, not r·a·n·d.
+                  .replace(/\b([a-zA-Z]{2,}\d*)(?=\()/g, (w, name) => AM_FUNCS.has(name) ? w : `"${name}"`);
     try {
         const doc = tex ? texDoc : amDoc;
         const node = doc.convert(src, { display: true, em: 2 * EX, ex: EX, containerWidth: 4000 });
