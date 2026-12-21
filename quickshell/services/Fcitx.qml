@@ -85,6 +85,69 @@ Singleton {
         onExited: code => { if (code !== 0) root.available = false; }
     }
 
+    // ---------- theme ----------
+    // fcitx5's candidate bar and the label at the caret, drawn like the
+    // shell (Colors): a rounded dark card with a faint outline, the picked
+    // candidate as an accent pill. Written to ~/.local/share/fcitx5/themes/
+    // quickshell (classicui.conf: Theme=quickshell) and rewritten whenever
+    // the colors change (they follow the wallpaper). Sizes are logical px
+    // (fcitx scales them with the screen).
+    function hex(c, a) {
+        const h = v => Math.round(v * 255).toString(16).padStart(2, "0");
+        return "#" + h(c.r) + h(c.g) + h(c.b) + (a === undefined ? "" : h(a));
+    }
+    function svgRect(size, radius, fill, fillOpacity, stroke) {
+        const s = size, r = radius;
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">`
+             + `<rect x="0.5" y="0.5" width="${s - 1}" height="${s - 1}" rx="${r}" ry="${r}" fill="${fill}" fill-opacity="${fillOpacity}"`
+             + (stroke ? ` stroke="${stroke}" stroke-width="1"` : "") + `/></svg>`;
+    }
+    function svgChevron(left, color) {
+        const d = left ? "M10 4 L6 8 L10 12" : "M6 4 L10 8 L6 12";
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">`
+             + `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    readonly property string themeConf: {
+        const text = hex(Colors.surfaceText), sub = hex(Colors.surfaceVariantText);
+        const onAccent = hex(Colors.primaryText), accent = hex(Colors.primary);
+        const m = (sec, l, r, t, b) => `[${sec}]\nLeft=${l}\nRight=${r}\nTop=${t}\nBottom=${b}\n\n`;
+        return "[Metadata]\nName=Quickshell\nVersion=1\nAuthor=dotfiles\nDescription=Matches the quickshell bar (written by services/Fcitx.qml)\nScaleWithDPI=True\n\n"
+             + `[InputPanel]\nNormalColor=${text}\nHighlightCandidateColor=${onAccent}\nHighlightColor=${onAccent}\nHighlightBackgroundColor=${accent}\nPageButtonAlignment=Last Candidate\n\n`
+             + m("InputPanel/TextMargin", 10, 10, 7, 7)
+             + m("InputPanel/ContentMargin", 7, 7, 7, 7)
+             + "[InputPanel/Background]\nImage=panel.svg\n\n" + m("InputPanel/Background/Margin", 16, 16, 16, 16)
+             + "[InputPanel/Highlight]\nImage=highlight.svg\n\n" + m("InputPanel/Highlight/Margin", 10, 10, 10, 10)
+             + "[InputPanel/PrevPage]\nImage=prev.svg\n\n" + m("InputPanel/PrevPage/ClickMargin", 5, 5, 4, 4)
+             + "[InputPanel/NextPage]\nImage=next.svg\n\n" + m("InputPanel/NextPage/ClickMargin", 5, 5, 4, 4)
+             + `[Menu]\nNormalColor=${text}\nHighlightCandidateColor=${onAccent}\n\n`
+             + "[Menu/Background]\nImage=panel.svg\n\n" + m("Menu/Background/Margin", 16, 16, 16, 16)
+             + m("Menu/ContentMargin", 6, 6, 6, 6)
+             + "[Menu/Highlight]\nImage=highlight.svg\n\n" + m("Menu/Highlight/Margin", 10, 10, 10, 10)
+             + `[Menu/Separator]\nColor=${hex(Colors.outlineVariant)}\n\n`
+             + m("Menu/TextMargin", 8, 8, 6, 6);
+    }
+    readonly property var themeFiles: [
+        ["theme.conf", themeConf],
+        ["panel.svg", svgRect(40, 16, hex(Colors.surfaceContainer), 0.97, hex(Colors.outlineVariant))],
+        ["highlight.svg", svgRect(24, 10, hex(Colors.primary), 1, "")],
+        ["prev.svg", svgChevron(true, hex(Colors.surfaceVariantText))],
+        ["next.svg", svgChevron(false, hex(Colors.surfaceVariantText))],
+    ]
+    onThemeFilesChanged: themeWrite.restart()
+    Timer {
+        id: themeWrite
+        interval: 500
+        onTriggered: {
+            const dir = Quickshell.env("HOME") + "/.local/share/fcitx5/themes/quickshell";
+            const script = 'd="$1"; shift; mkdir -p "$d" || exit 1; '
+                + 'while [ $# -gt 1 ]; do printf "%s" "$2" > "$d/$1.tmp" && mv -f "$d/$1.tmp" "$d/$1"; shift 2; done; '
+                + 'fcitx5-remote -r 2>/dev/null; true';
+            const args = ["sh", "-c", script, "sh", dir];
+            for (const [name, body] of root.themeFiles) args.push(name, body);
+            Quickshell.execDetached(args);
+        }
+    }
+
     // fcitx5's tray item: its icon / tooltip change on every switch.
     readonly property var trayItem: SystemTray.items.values.find(i => i.id === "Fcitx") ?? null
     readonly property string trayState: trayItem ? `${trayItem.icon}|${trayItem.tooltipTitle}` : ""
