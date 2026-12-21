@@ -250,6 +250,8 @@ function plainToQalc(s) {
 
 // qalc's plain answer → AsciiMath for typesetting.
 function resultToAscii(r) {
+    // A matrix [1, 2; 3, 4] → AsciiMath's [[1, 2], [3, 4]].
+    r = r.replace(/\[([^\[\]]*;[^\[\]]*)\]/g, (_, m) => "[" + m.split(/\s*;\s*/).map(row => `[${row}]`).join(", ") + "]");
     return r.replace(/\s*\|\|\s*/g, " \\ \\ \\ ")     // "x = 2 || x = -2"
             .replace(/\binfinity\b/g, "oo")
             .replace(/≈/g, "~~")
@@ -276,7 +278,10 @@ function qalc(expr) {
                 if (!out.length) return resolve({ ok: false, error: warn || "No result" });
                 // Escaped variables come back quoted ('t'): unquote.
                 resolve({ ok: true, result: out[out.length - 1].trim().replace(/'([a-zA-Z])'/g, "$1")
-                    .replace(/=\s*approx\.\s*/g, "≈ ").replace(/\bapprox\.\s*/g, "≈ "), warning: warn });
+                    .replace(/=\s*approx\.\s*/g, "≈ ").replace(/\bapprox\.\s*/g, "≈ ")
+                    // Vectors/matrices: qalc separates elements with two
+                    // spaces ([1  8  9]); commas, so they don't run together.
+                    .replace(/\[[^\[\]]*\]/g, v => v.replace(/ {2,}/g, ", ")), warning: warn });
             });
     });
 }
@@ -307,7 +312,20 @@ rl.on("line", async line => {
             reply.error = "";
         } else {
             // Several solutions ("x = 2 or x = -2"): one per line.
-            const parts = q.result.split(/\s+or\s+|\s*\|\|\s*/).filter(Boolean);
+            let parts = q.result.split(/\s+or\s+|\s*\|\|\s*/).filter(Boolean);
+            // A long list ([1, 8, 9, ...], e.g. rand(10, 10)): wrap it over
+            // several lines (same count per line) instead of one long row.
+            const vec = /^\[([^\[\];]*)\]$/.exec(q.result);
+            if (vec && q.result.length > 40) {
+                const els = vec[1].split(/,\s*/);
+                // Same count on every line, sized by the longest element.
+                const per = Math.max(1, Math.floor(48 / (Math.max(...els.map(e => e.length)) + 2)));
+                const lines = [];
+                for (let i = 0; i < els.length; i += per) lines.push(els.slice(i, i + per));
+                // A thin space instead of the bracket keeps later lines lined up.
+                parts = lines.map((l, i) => (i === 0 ? "[" : "\\ ") + l.join(", ")
+                                              + (i === lines.length - 1 ? "]" : ","));
+            }
             reply.outSvg = writeSvg(stackSvgs(parts.map(p => typeset(resultToAscii(p), false, color)), 6), "out");
             // An answer that's an equation itself: no leading "=" before it.
             reply.equation = /[=≈<>≤≥]/.test(q.result);
