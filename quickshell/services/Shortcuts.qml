@@ -13,6 +13,7 @@ import QtQuick
 //     or, failing that, from the action;
 //   - keyd (/etc/keyd/default.conf): Super tap, the Caps Lock "nav" layer,
 //     keyd's emergency stop;
+//   - fcitx5 (~/.config/fcitx5/config): the English/Pinyin switch;
 //   - things niri and the kernel do on their own (Ctrl+Alt+F1…F12,
 //     Super+drag).
 //
@@ -224,6 +225,31 @@ Singleton {
         return "window";
     }
 
+    // ---------- fcitx5 (input method) ----------
+    // Its English/Pinyin switch keys, from [Hotkey/TriggerKeys] (fcitx
+    // spells them like "Super+grave", "Control+space").
+    property var fcitxEntries: []
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/fcitx5/config"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.fcitxEntries = root.parseFcitx(text())
+    }
+    function parseFcitx(src) {
+        const out = [];
+        let section = "";
+        for (const raw of src.split("\n")) {
+            const line = raw.trim();
+            const sec = /^\[(.+)\]$/.exec(line);
+            if (sec) { section = sec[1]; continue; }
+            const kv = /^\d+=(.+)$/.exec(line);
+            if (section === "Hotkey/TriggerKeys" && kv)
+                out.push(e(kv[1], "Switch typing language: English / Pinyin (in a text field)", "hardware", "fcitx5"));
+        }
+        return out;
+    }
+
     // ---------- keyd ----------
     property var keydEntries: []
     FileView {
@@ -355,7 +381,7 @@ Singleton {
         return cap(s.trim()) || t;
     }
 
-    readonly property var entries: niriEntries.concat(keydEntries, capsEntries, fixedEntries)
+    readonly property var entries: niriEntries.concat(keydEntries, capsEntries, fixedEntries, fcitxEntries)
 
     // Everything on a key in a modifier layer. mods: sorted array.
     readonly property var layerIndex: {
