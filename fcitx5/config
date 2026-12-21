@@ -9,10 +9,6 @@ EnumerateSkipFirst=False
 0=Super+grave
 
 [Behavior]
-# The letters being typed (nihao) show in the candidate popup, not inline in
-# the app: some apps draw them badly (VS Code's terminal puts them in a
-# misaligned hidden box).
-PreeditEnabledByDefault=False
 # Same input method in every window (like Windows/macOS), not per app
 ShareInputState=All
 # On a switch (Super+`), a small label at the caret says which one is on

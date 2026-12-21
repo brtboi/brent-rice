@@ -20,12 +20,11 @@ Singleton {
     readonly property var currentMethod: methods.find(m => m.name === current) ?? null
     readonly property string shortLabel: currentMethod?.short ?? ""
 
-    // Short pill label per language: EN, 中, あ, 한 ...; else fcitx's own.
+    // Short label: the same one fcitx shows at the caret on a switch (拼 for
+    // Pinyin), so the pill and the caret agree; keyboard layouts as their
+    // language code in capitals (EN).
     function shortFor(m) {
         const lang = (m.lang || "").toLowerCase();
-        if (lang.startsWith("zh")) return "中";
-        if (lang.startsWith("ja")) return "あ";
-        if (lang.startsWith("ko")) return "한";
         if (m.name.startsWith("keyboard-") || !m.label) return (lang.split(/[_-]/)[0] || "?").toUpperCase();
         return m.label;
     }

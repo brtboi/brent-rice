@@ -5,7 +5,7 @@ import "../components"
 import "../controlcenter"
 import "../services"
 
-// Input method (typing language): EN / 中 ... Click opens the list of input
+// Input method (typing language): EN / 拼 ... Click opens the list of input
 // methods (pick one; more can be added in fcitx5's settings); right click
 // switches to the next one. Super+` does the same inside a text field.
 // Hidden when fcitx5 isn't running.
@@ -17,7 +17,7 @@ Pill {
 
     visible: Fcitx.available && Fcitx.shortLabel !== ""
     padding: 0
-    // Fixed width (fits "EN" with room), so switching to 中 never shifts
+    // Fixed width (fits "EN" with room), so switching to 拼 never shifts
     // the rest of the bar; the label is centered in it.
     implicitWidth: Theme.pillHeight + 18
     animateWidth: false
@@ -86,7 +86,7 @@ Pill {
                     ListRow {
                         required property var modelData
                         width: parent.width
-                        // The language's own short label in the badge (EN, 中).
+                        // The language's own short label in the badge (EN, 拼).
                         icon: ""
                         title: modelData.display
                         highlighted: modelData.name === Fcitx.current
