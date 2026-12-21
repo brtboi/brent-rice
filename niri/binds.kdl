@@ -49,11 +49,11 @@ binds {
     Mod+Alt+Home allow-inhibiting=false  hotkey-overlay-title="Move column to main monitor"     { move-column-to-monitor-left; }
     Mod+Alt+End allow-inhibiting=false   hotkey-overlay-title="Move column to external monitor" { move-column-to-monitor-right; }
 
-    // ---------- Snap sizing (Shift+J/L horizontal, Shift+I/K vertical; arrows too) ----------
+    // ---------- Sizing (Shift+J/L width, Shift+I/K height; Shift+arrows: snap) ----------
     Mod+Shift+J hotkey-overlay-title="Window smaller: full → ⅔ → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size.py smaller"; }
     Mod+Shift+L hotkey-overlay-title="Window bigger: ⅓ → ½ → ⅔ → full" { spawn-sh "~/.config/niri/scripts/column-size.py bigger"; }
-    Mod+Shift+I hotkey-overlay-title="Snap ↑: bottom½ → full → top½" { spawn-sh "~/.config/niri/scripts/niri-snap.py up"; }
-    Mod+Shift+K hotkey-overlay-title="Snap ↓: top½ → full → bottom½" { spawn-sh "~/.config/niri/scripts/niri-snap.py down"; }
+    Mod+Shift+I hotkey-overlay-title="Window shorter (tiled: half height; floating: −10%)" { spawn-sh "~/.config/niri/scripts/window-height.py smaller"; }
+    Mod+Shift+K hotkey-overlay-title="Window taller (tiled: full height; floating: +10%)" { spawn-sh "~/.config/niri/scripts/window-height.py bigger"; }
     Mod+Shift+Left  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap.py left"; }
     Mod+Shift+Right hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap.py right"; }
     Mod+Shift+Up    hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap.py up"; }
