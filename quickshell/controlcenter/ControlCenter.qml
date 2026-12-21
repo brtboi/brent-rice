@@ -60,7 +60,11 @@ PanelWindow {
 
     // ---- page navigation ----
     property string page: "main"
-    onPageChanged: Ui.ccPage = page
+    // The page being left: the only other page that slides (the ones in
+    // between jump across hidden, instead of streaming through).
+    property string prevPage: ""
+    property string shownPage: "main"
+    onPageChanged: { prevPage = shownPage; shownPage = page; Ui.ccPage = page; }
     readonly property var pageOrder: ["main", "wifi", "bluetooth", "sound", "power", "kdeconnect", "display"]
     property var openers: []           // focus to restore when going back
 
@@ -191,6 +195,7 @@ PanelWindow {
                 // width to the left, pages right of it to the right, so
                 // opening Wi-Fi slides the whole home page out left as Wi-Fi
                 // comes in from the right (no fade; the panel's clip cuts them).
+                // Only the old and new page are shown while sliding.
                 component PageSlot: Item {
                     property string name
                     readonly property bool current: win.page === name
@@ -199,7 +204,7 @@ PanelWindow {
                     width: parent.width
                     height: parent.height
                     x: current ? 0 : side * away
-                    visible: current || Math.abs(x) < away - 0.5
+                    visible: current || (name === win.prevPage && Math.abs(x) < away - 0.5)
                     enabled: current
                     Behavior on x { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
                 }
