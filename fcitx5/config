@@ -1,0 +1,15 @@
+[Hotkey]
+# Ctrl+Space switches English <-> Pinyin (like Ctrl+Space on a Mac).
+EnumerateWithTriggerKeys=True
+# Skip the first input method when going through the list (no)
+EnumerateSkipFirst=False
+
+[Hotkey/TriggerKeys]
+0=Control+space
+
+[Behavior]
+# Same input method in every window (like Windows/macOS), not per app
+ShareInputState=All
+# Don't pop up a "switched to Pinyin" notice in the middle of the screen
+ShowInputMethodInformation=False
+ShowInputMethodInformationWhenFocusIn=False

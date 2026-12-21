@@ -82,6 +82,7 @@ layout {
 spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise.sh"  // quickshell bar, restarted if it crashes (~/.config/quickshell); waybar config kept as fallback
 spawn-sh-at-startup "~/.config/niri/scripts/niri-apps.py watch"  // for Super+Shift+T
 spawn-sh-at-startup "~/.config/niri/scripts/ws-sync.py"  // external monitor mirrors the laptop's workspaces
+spawn-at-startup "fcitx5" "-d" "--replace"  // input method: Ctrl+Space switches English / Pinyin (~/.config/fcitx5)
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 // Unlock the KDE wallet (the secret service: doppler, gh, Slack...) with the
 // login password. PAM starts ksecretd at login, but it waits for this
@@ -101,6 +102,10 @@ spawn-sh-at-startup "~/.config/quickshell/scripts/settings.py idle"  // swayidle
 // Make Qt/KDE apps use your KDE theme, colors, fonts and icons.
 environment {
     QT_QPA_PLATFORMTHEME "kde"
+    // Input method (fcitx5: Ctrl+Space = English <-> Pinyin; ~/.config/fcitx5).
+    // GTK apps use Wayland's text-input directly; Qt tries that first too.
+    XMODIFIERS "@im=fcitx"
+    QT_IM_MODULES "wayland;fcitx"
     // Extra fzf options for yazi's zoxide jump (z): Shift+Enter opens the
     // highlighted folder in VS Code and closes the list. (kitty sends
     // Shift+Enter in yazi as Alt+Enter, which fzf knows: see kitty.conf.)

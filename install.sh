@@ -26,7 +26,7 @@ link() {
     echo "linked $dst -> $src"
 }
 
-for d in niri waybar fuzzel quickshell kitty yazi; do link "$d"; done
+for d in niri waybar fuzzel quickshell kitty yazi fcitx5; do link "$d"; done
 
 # niri.service runs niri/scripts/niri-launch.sh (the fork if built, else Fedora's).
 mkdir -p "$HOME/.config/systemd/user"
