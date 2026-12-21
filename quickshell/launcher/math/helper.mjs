@@ -151,15 +151,21 @@ function texToPlain(s) {
     return out.replace(/\\([a-zA-Z]+)/g, "$1").replace(/[{}]/g, m => (m === "{" ? "(" : ")"));
 }
 
+// A bound variable for qalc: x, y, z as they are, any other letter escaped.
+const esc = v => (/^[xyz]$/.test(v) ? v : "\\" + v);
+const escVar = (f, v) => (/^[xyz]$/.test(v) ? f : f.replace(new RegExp(`\\b${v}\\b`, "g"), "\\" + v));
+
 // int / sum / prod / d/dx in the typed syntax → qalc functions.
 function plainToQalc(s) {
     s = s.replace(/×|·/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\boo\b/g, "infinity");
+    // "15% of 80": qalc reads "of" as something else; it's 15% * 80.
+    s = s.replace(/%\s*of\b/g, "% *");
 
     // d/dx f  →  diff(f, x)
     s = s.replace(/\bd\/d([a-zA-Z])\s*(.+)$/, (_, v, f) => `diff(${f}, ${v})`);
 
     // int_a^b f dx  /  int f dx  →  integrate(f, x[, a, b])
-    let m = /\bint\b/.exec(s);
+    let m = /\bint(?![a-zA-Z0-9])/.exec(s);   // also "int_0^1" (_ is a word char)
     if (m) {
         let i = m.index + 3, lo = null, hi = null;
         for (let pass = 0; pass < 2; pass++) {
@@ -170,12 +176,18 @@ function plainToQalc(s) {
         const d = /^(.*?)\s*\*?\s*d([a-zA-Z])\s*$/.exec(rest);
         const body = d ? d[1] : rest;
         const v = d ? d[2] : "x";
-        const args = lo !== null && hi !== null ? `, ${v}, ${lo}, ${hi}` : `, ${v}`;
-        s = s.slice(0, m.index) + `integrate(${body.trim()}${args})`;
+        // qalc: integrate(f, lower, upper, var); "undefined" bounds for an
+        // antiderivative. x/y/z are qalc unknowns; other letters are units
+        // or constants (t = tonne, i = imaginary unit), so escape them (\t).
+        const ev = esc(v);
+        const f = escVar(body.trim(), v);
+        s = s.slice(0, m.index) + (lo !== null && hi !== null
+            ? `integrate(${f}, ${lo}, ${hi}, ${ev})`
+            : `integrate(${f}, undefined, undefined, ${ev})`);
     }
 
     // sum_(i=1)^n f  →  sum(f, 1, n, i)   (same for prod → product)
-    m = /\b(sum|prod)\b/.exec(s);
+    m = /\b(sum|prod)(?![a-zA-Z0-9])/.exec(s);
     if (m) {
         let i = m.index + m[0].length, lo = null, hi = null;
         for (let pass = 0; pass < 2; pass++) {
@@ -185,7 +197,8 @@ function plainToQalc(s) {
         const lv = lo ? /^\s*([a-zA-Z])\s*=\s*(.+)$/.exec(lo) : null;
         if (lv && hi !== null) {
             const fn = m[1] === "sum" ? "sum" : "product";
-            s = s.slice(0, m.index) + `${fn}(${s.slice(i).trim()}, ${lv[2]}, ${hi}, ${lv[1]})`;
+            const v = lv[1];
+            s = s.slice(0, m.index) + `${fn}(${escVar(s.slice(i).trim(), v)}, ${lv[2]}, ${hi}, ${esc(v)})`;
         }
     }
     return s;
@@ -195,6 +208,7 @@ function plainToQalc(s) {
 function resultToAscii(r) {
     return r.replace(/\s*\|\|\s*/g, " \\ \\ \\ ")     // "x = 2 || x = -2"
             .replace(/\binfinity\b/g, "oo")
+            .replace(/≈/g, "~~")
             .replace(/\bsqrt\(/g, "sqrt(");
 }
 
@@ -202,14 +216,22 @@ function resultToAscii(r) {
 
 function qalc(expr) {
     return new Promise(resolve => {
-        execFile("qalc", ["-t", "-s", "unicode off", "-s", "upxrates 0", expr],
+        // Symbolic answers (integrals, derivatives, solving) keep exact
+        // fractions (x^3 / 3, not 0.3333333333x^3); plain arithmetic stays
+        // decimal.
+        const symbolic = /\b(integrate|diff|sum|product)\(|=/.test(expr);
+        const args = ["-t", "-s", "unicode off", "-s", "upxrates 0"];
+        if (symbolic) args.push("-s", "fractions exact");
+        execFile("qalc", [...args, expr],
             { timeout: 4000, env: { ...process.env, LANG: "C.UTF-8" } },
             (err, stdout, stderr) => {
                 if (err && err.code === "ENOENT") return resolve({ ok: false, error: "qalc isn't installed (sudo dnf install qalculate)" });
                 const out = (stdout || "").trim().split("\n").filter(Boolean);
                 const warn = (stderr || "").trim();
                 if (!out.length) return resolve({ ok: false, error: warn || "No result" });
-                resolve({ ok: true, result: out[out.length - 1].trim(), warning: warn });
+                // Escaped variables come back quoted ('t'): unquote.
+                resolve({ ok: true, result: out[out.length - 1].trim().replace(/'([a-zA-Z])'/g, "$1")
+                    .replace(/=\s*approx\.\s*/g, "≈ ").replace(/\bapprox\.\s*/g, "≈ "), warning: warn });
             });
     });
 }
