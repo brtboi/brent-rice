@@ -215,16 +215,14 @@ PanelWindow {
                     id: sub
                     property alias source: loader.sourceComponent
                     property alias item: loader.item
-                    // Darker than the home tiles: a submenu is long lists of
-                    // white text, which must stay readable over a bright
-                    // window or wallpaper.
-                    Rectangle {
+                    // Same frosted glass + rim light as the home tiles (the
+                    // blur's brightness cap keeps the text readable).
+                    Tile {
                         x: panel.margin
                         y: panel.margin
                         width: parent.width - panel.margin * 2
                         height: (loader.item?.implicitHeight ?? 0) + panel.pad * 2
                         radius: 20
-                        color: Qt.alpha(Colors.surface, 0.5)
                     }
                     Loader {
                         id: loader
