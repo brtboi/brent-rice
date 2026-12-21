@@ -96,7 +96,7 @@ Pill {
     BarPopout {
         id: popout
         anchorItem: root.menuAnchor ?? root
-        screen: root.window?.screen ?? null
+        screen: Quickshell.screens.find(s => s.name === root.screenName) ?? null
         open: root.menuOpen
         cardWidth: 248
         padding: 6

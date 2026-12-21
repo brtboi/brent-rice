@@ -232,7 +232,7 @@ Pill {
 
     BarPopout {
         anchorItem: root.tipItem ?? root
-        screen: root.QsWindow.window?.screen ?? null
+        screen: Quickshell.screens.find(s => s.name === root.screenName) ?? null
         open: root.tipItem !== null && root.tipItem.tip !== null && !Ui.ccOpen && Ui.popout === ""
         modal: false
         cardWidth: 230

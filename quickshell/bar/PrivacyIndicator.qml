@@ -49,7 +49,7 @@ Pill {
     BarPopout {
         id: popout
         anchorItem: root
-        screen: root.QsWindow.window?.screen ?? null
+        screen: Quickshell.screens.find(s => s.name === root.screenName) ?? null
         open: Privacy.active && (root.pinned || hover.containsMouse)
         modal: root.pinned
         cardWidth: 300

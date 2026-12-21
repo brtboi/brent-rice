@@ -33,7 +33,7 @@ Pill {
 
     BarPopout {
         anchorItem: root
-        screen: root.QsWindow.window?.screen ?? null
+        screen: Quickshell.screens.find(s => s.name === root.screenName) ?? null
         open: root.open
         cardWidth: 380
         onDismissed: Ui.popout = ""
