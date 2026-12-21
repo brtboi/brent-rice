@@ -33,9 +33,25 @@ const texDoc = mathjax.document("", {
     InputJax: new TeX({ packages: AllPackages.filter(p => p !== "bussproofs") }),
     OutputJax: new SVG({ fontCache: "none" }),
 });
+// AsciiMath makes letters it has no name for (ℏ) operators: upright, with
+// operator spacing. Draw them like TeX's variables (italic, no spacing), so
+// "hbar" and "\hbar" look the same. (A render action between compile and
+// typeset: AsciiMath doesn't run postFilters.)
+const AM_LETTERS = new Set(["\u210F"]);
+const fixLetters = item => {
+    const found = [];
+    item.root?.walkTree(node => { if (node.isKind("mo") && AM_LETTERS.has(node.getText())) found.push(node); });
+    for (const mo of found) {
+        const f = mo.factory;
+        const mi = f.create("mi", {}, [f.create("text").setText(mo.getText())]);
+        mi.setProperty("variantForm", true);   // TeX's \hbar glyph
+        mo.parent.replaceChild(mi, mo);
+    }
+};
 const amDoc = mathjax.document("", {
     InputJax: new AsciiMath(),
     OutputJax: new SVG({ fontCache: "none" }),
+    renderActions: { fixLetters: [25, doc => { for (const m of doc.math) fixLetters(m); }, m => fixLetters(m)] },
 });
 
 const OUT = path.join(process.env.XDG_RUNTIME_DIR || "/tmp", "launcher-math");
