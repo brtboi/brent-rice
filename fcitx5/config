@@ -11,6 +11,8 @@ EnumerateSkipFirst=False
 [Behavior]
 # Same input method in every window (like Windows/macOS), not per app
 ShareInputState=All
-# Don't pop up a "switched to Pinyin" notice in the middle of the screen
-ShowInputMethodInformation=False
+# On a switch (Super+`), a small label at the caret says which one is on
+# now, in short form (拼 / En); not on every focus change.
+ShowInputMethodInformation=True
+CompactInputMethodInformation=True
 ShowInputMethodInformationWhenFocusIn=False
