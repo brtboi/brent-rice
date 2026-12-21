@@ -123,7 +123,7 @@ ColumnLayout {
             icon: root.scanning ? "bluetooth_searching" : "add"
             title: "Pair new device"
             subtitle: root.scanning ? (root.nearby.length ? "Searching… pick a device" : "Searching… put the device in pairing mode")
-                                    : "Make sure it's in pairing mode"
+                                    : ""
             busy: root.scanning && root.nearby.length === 0
             trailingIcon: root.scanning ? "close" : ""
             onActivated: root.setScan(!root.scanning)
