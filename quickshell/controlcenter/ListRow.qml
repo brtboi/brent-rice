@@ -22,7 +22,10 @@ Focusable {
     // confirm). Delete on the keyboard triggers it too.
     property string actionIcon: ""
     property bool actionArmed: false
-    readonly property bool showAction: actionIcon !== "" && !busy && (hovered || activeFocus || actionArmed)
+    // actionMouse counts too: hovering it takes the hover from the row's own
+    // MouseArea (siblings), which would otherwise hide it again (flicker).
+    readonly property bool showAction: actionIcon !== "" && !busy
+        && (hovered || actionMouse.containsMouse || activeFocus || actionArmed)
     signal action()
 
     Keys.onDeletePressed: if (actionIcon !== "" && !busy) action()
@@ -122,7 +125,9 @@ Focusable {
             anchors.centerIn: parent
             width: 32
             height: 32
-            visible: root.showAction
+            // Always there while the row has an action (never toggled by
+            // its own hover), so hover can't flicker.
+            enabled: root.actionIcon !== "" && !root.busy
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.action()
