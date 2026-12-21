@@ -75,7 +75,7 @@ Singleton {
     // ---------- results ----------
     // Each result: { kind, title, subtitle, icon (theme icon) | glyph
     // (Material Symbol), run() }.
-    readonly property var results: mode === "apps" ? appResults
+    readonly property var results: mode === "apps" ? (autoMath ? mathResults.filter(r => r.ok).concat(appResults) : appResults)
                                  : mode === "files" ? fileResults
                                  : mode === "math" ? mathResults
                                  : webResults
@@ -281,7 +281,22 @@ Singleton {
     // ---- math ----
     // One long-running helper (node + MathJax); started the first time "="
     // is used. Requests carry an id; only the answer to the latest counts.
-    readonly property string mathQuery: mode === "math" && open ? query.trim() : ""
+    readonly property string mathQuery: (mode === "math" || autoMath) && open ? query.trim() : ""
+    // Plain arithmetic typed into the app search ("2+2", "sqrt(2)/2",
+    // "5 ft to cm") gets its answer as the top row, Spotlight style, without
+    // "=". Kept strict, so app names never trigger it.
+    readonly property bool autoMath: mode === "apps" && looksLikeMath(query.trim())
+    function looksLikeMath(q) {
+        if (q.length < 2 || !/\d/.test(q)) return false;
+        // "5 ft to cm", "100 usd in eur"
+        if (/^\d[\d.,]*\s*[a-zA-Z$€£°]+\s+(to|in)\s+[a-zA-Z$€£°]+$/.test(q)) return true;
+        // Numbers, operators and a few function names / constants only,
+        // with at least one operator or function.
+        const funcs = /\b(sqrt|cbrt|sin|cos|tan|asin|acos|atan|ln|log|log10|log2|exp|abs|floor|ceil|round|pi|e)\b/g;
+        const bare = q.replace(funcs, "");
+        if (!/^[\d\s.,+\-*\/^()%!×÷]*$/.test(bare)) return false;
+        return /[+\-*\/^%!×÷]/.test(bare) || bare.length !== q.length;
+    }
     property int mathId: 0
     property var mathReply: null
     onMathQueryChanged: {
