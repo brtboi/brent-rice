@@ -54,7 +54,9 @@ ColumnLayout {
             Column {
                 anchors.left: parent.left
                 anchors.leftMargin: 6
-                anchors.right: chevron.left
+                // No chevron (Airplane Mode): the text gets its room.
+                anchors.right: cr.hasMenu ? chevron.left : parent.right
+                anchors.rightMargin: cr.hasMenu ? 0 : 4
                 anchors.verticalCenter: parent.verticalCenter
                 Label { width: parent.width; text: cr.title }
                 Label { width: parent.width; text: cr.subtitle; secondary: true }
