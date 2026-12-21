@@ -17,6 +17,15 @@ Focusable {
     property string subtitle: ""
     property string trailingIcon: ""
     property bool busy: false
+    // Optional second action (e.g. "remove"): a small button in the trailing
+    // slot, shown on hover/focus or while `actionArmed` (red: click again to
+    // confirm). Delete on the keyboard triggers it too.
+    property string actionIcon: ""
+    property bool actionArmed: false
+    readonly property bool showAction: actionIcon !== "" && !busy && (hovered || activeFocus || actionArmed)
+    signal action()
+
+    Keys.onDeletePressed: if (actionIcon !== "" && !busy) action()
 
     implicitHeight: subtitle ? 48 : 40
     radius: 12
@@ -79,7 +88,7 @@ Focusable {
 
         MaterialIcon {
             anchors.centerIn: parent
-            visible: !root.busy
+            visible: !root.busy && !root.showAction
             icon: root.trailingIcon
             size: 18
             color: Colors.surfaceVariantText
@@ -91,6 +100,32 @@ Focusable {
             size: 18
             color: Colors.primary
             RotationAnimation on rotation { running: root.busy; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            visible: root.showAction
+            width: 28
+            height: 28
+            radius: 14
+            color: root.actionArmed ? Colors.error : Colors.surfaceText
+            opacity: root.actionArmed ? 1 : actionMouse.pressed ? 0.16 : actionMouse.containsMouse ? 0.1 : 0
+        }
+        MaterialIcon {
+            anchors.centerIn: parent
+            visible: root.showAction
+            icon: root.actionIcon
+            size: 18
+            color: root.actionArmed ? "white" : actionMouse.containsMouse ? Colors.error : Colors.surfaceVariantText
+        }
+        MouseArea {
+            id: actionMouse
+            anchors.centerIn: parent
+            width: 32
+            height: 32
+            visible: root.showAction
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.action()
         }
     }
 }

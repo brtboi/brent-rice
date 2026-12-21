@@ -6,7 +6,7 @@ import "../components"
 import "../services"
 
 // Bluetooth submenu: adapter switch, paired devices (Enter connects or
-// disconnects), and "Pair new device": scans for a minute and lists nearby
+// disconnects; the trash button on hover, or Delete, unpairs), and "Pair new device": scans for a minute and lists nearby
 // devices; picking one pairs, trusts and connects it. Scanning stops when
 // the page closes.
 ColumnLayout {
@@ -104,13 +104,22 @@ ColumnLayout {
                     icon: root.deviceIcon(modelData)
                     highlighted: modelData.connected
                     title: modelData.name || modelData.deviceName || modelData.address
-                    subtitle: busy_ ? (modelData.connected ? "Disconnecting…" : "Connecting…")
+                    subtitle: actionArmed ? "Click again to remove this device"
+                            : busy_ ? (modelData.connected ? "Disconnecting…" : "Connecting…")
                             : modelData.connected
                                 ? "Connected" + (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
                                 : "Not connected"
                     busy: busy_
                     trailingIcon: modelData.connected ? "check" : ""
                     onActivated: modelData.connected ? modelData.disconnect() : modelData.connect()
+                    // Remove (unpair): click the trash button, then again
+                    // within 3s to confirm.
+                    actionIcon: "delete"
+                    onAction: {
+                        if (actionArmed) { actionArmed = false; modelData.forget(); }
+                        else { actionArmed = true; disarm.restart(); }
+                    }
+                    Timer { id: disarm; interval: 3000; onTriggered: parent.actionArmed = false }
                 }
             }
         }
