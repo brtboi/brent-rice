@@ -5,6 +5,7 @@ import QtQuick
 
 // The launcher (tap Super): search apps, files and the web.
 //   qs ipc call launcher toggle | open | close
+//   echo toggle 1<> $XDG_RUNTIME_DIR/qs-launcher.fifo   (fast; what Super uses)
 //   qs ipc call launcher search "<text>"   (open with text, prefixes work: "/notes")
 //
 // Modes, picked by the first character typed:
@@ -41,6 +42,26 @@ Singleton {
     function toggle() {
         if (Shortcuts.open) return;
         open ? hide() : show();
+    }
+
+    // Fast path for the Super tap: `qs ipc call` starts a whole new qs
+    // process (~80 ms), long enough for a key typed right after the tap to
+    // land in the window underneath. Instead the bind writes "toggle" into
+    // this FIFO (a few ms). The reader holds it open read-write, so it never
+    // sees EOF, and a writer never blocks even if the shell is down.
+    readonly property string fifo: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-launcher.fifo"
+    Process {
+        running: true
+        command: ["setpriv", "--pdeathsig", "TERM", "sh", "-c",
+            'f="$1"; [ -p "$f" ] || { rm -f "$f"; mkfifo -m 600 "$f"; }; exec cat 0<>"$f"', "sh", root.fifo]
+        stdout: SplitParser {
+            onRead: line => {
+                const cmd = line.trim();
+                if (cmd === "toggle") root.toggle();
+                else if (cmd === "open") root.show();
+                else if (cmd === "close") root.hide();
+            }
+        }
     }
 
     IpcHandler {

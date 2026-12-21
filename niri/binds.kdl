@@ -7,10 +7,10 @@
 binds {
     // ---------- Launcher / overview / help ----------
     XF86Launch9 hotkey-overlay-title="<b>Tap Super</b>: launcher (/ files, ? web)" {
-        spawn-sh "niri msg action close-overview; qs ipc call launcher toggle";
+        spawn-sh "~/.config/niri/scripts/launcher-toggle.sh";
     }
     Mod+Space repeat=false hotkey-overlay-title="Launcher" {
-        spawn-sh "niri msg action close-overview; qs ipc call launcher toggle";
+        spawn-sh "~/.config/niri/scripts/launcher-toggle.sh";
     }
     Mod+Tab repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
     Mod+Slash       repeat=false hotkey-overlay-title="Show all shortcuts" { spawn "qs" "ipc" "call" "keys" "toggle"; }
