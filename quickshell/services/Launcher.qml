@@ -312,7 +312,7 @@ Singleton {
             return [{ kind: "math", title: r.error || "…", subtitle: r.expr, inSvg: r.inSvg, outSvg: null,
                       ok: false, glyph: "calculate", run: () => false }];
         }
-        return [{ kind: "math", title: r.result, subtitle: r.expr, inSvg: r.inSvg, outSvg: r.outSvg,
+        return [{ kind: "math", title: r.result, subtitle: r.expr, inSvg: r.inSvg, outSvg: r.outSvg, equation: r.equation ?? false,
                   ok: true, stale, glyph: "calculate", run: () => root.copy(r.result) }];
     }
 

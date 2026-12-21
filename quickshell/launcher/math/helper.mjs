@@ -81,6 +81,27 @@ function typeset(src, tex, color) {
     }
 }
 
+// Several typeset lines stacked into one SVG, left-aligned. Qt's SVG
+// renderer (Tiny 1.2) has no nested <svg>, so each line's content goes in a
+// <g> that maps its viewBox onto its px box.
+function stackSvgs(svgs, gap) {
+    svgs = svgs.filter(Boolean);
+    if (svgs.length < 2) return svgs[0] ?? null;
+    let y = 0, width = 0, body = "";
+    for (const svg of svgs) {
+        const w = parseFloat(/width="([\d.]+)px"/.exec(svg)?.[1] ?? "0");
+        const h = parseFloat(/height="([\d.]+)px"/.exec(svg)?.[1] ?? "0");
+        const vb = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? `0 0 ${w} ${h}`).split(/[\s,]+/).map(Number);
+        const inner = svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+        const sx = w / vb[2], sy = h / vb[3];
+        body += `<g transform="translate(0 ${y.toFixed(2)}) scale(${sx} ${sy}) translate(${-vb[0]} ${-vb[1]})">${inner}</g>`;
+        y += h + gap;
+        width = Math.max(width, w);
+    }
+    const height = y - gap;
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width.toFixed(2)}px" height="${height.toFixed(2)}px" viewBox="0 0 ${width.toFixed(2)} ${height.toFixed(2)}">${body}</svg>`;
+}
+
 let fileNo = 0;
 const written = [];
 // Writes the SVG; returns {file, w, h} (its size in px) or null.
@@ -261,7 +282,11 @@ rl.on("line", async line => {
             reply.ok = false;
             reply.error = "";
         } else {
-            reply.outSvg = writeSvg(typeset(resultToAscii(q.result), false, color), "out");
+            // Several solutions ("x = 2 or x = -2"): one per line.
+            const parts = q.result.split(/\s+or\s+|\s*\|\|\s*/).filter(Boolean);
+            reply.outSvg = writeSvg(stackSvgs(parts.map(p => typeset(resultToAscii(p), false, color)), 6), "out");
+            // An answer that's an equation itself: no leading "=" before it.
+            reply.equation = /[=≈<>≤≥]/.test(q.result);
         }
     }
     console.log(JSON.stringify(reply));

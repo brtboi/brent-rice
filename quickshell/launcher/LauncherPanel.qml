@@ -490,6 +490,9 @@ PanelWindow {
                             spacing: 10
                             visible: row.isMath && (row.modelData.ok ?? false)
                             Label {
+                                // Not before an answer that's an equation
+                                // itself (x = 2, one solution per line).
+                                visible: !(row.modelData.equation ?? false)
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "="
                                 font.pixelSize: 22
