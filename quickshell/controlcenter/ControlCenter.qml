@@ -106,7 +106,7 @@ PanelWindow {
     // niri/config.kdl, our niri fork) that runs on into the pane: no blur at
     // the outer edge, a little at the pane's edge, full only well inside.
     // Off for the last bit of a close, which is a fade.
-    readonly property int feather: 32
+    readonly property int feather: 80
     Item {
         id: blurArea
         x: panel.x - win.feather
