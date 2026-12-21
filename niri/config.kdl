@@ -286,7 +286,7 @@ layer-rule {
     match namespace="^quickshell-cc$"
     geometry-corner-radius 58
     background-effect {
-        feather 110
+        feather 150
         // White behind the panel is toned down to about this, so its light
         // text stays readable (dark backgrounds are untouched).
         max-brightness 0.45

@@ -178,46 +178,8 @@ PanelWindow {
                 grey: Colors.fixed.glassTint
             }
 
-            // Liquid-glass light: a soft sheen across the top half, and a
-            // rim that catches light at the top edge and again, fainter,
-            // at the bottom.
-            Rectangle {
-                anchors.fill: parent
-                radius: win.pillRadius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
-                    GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.02) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
-                }
-            }
-            Rectangle {
-                id: rimLight
-                anchors.fill: parent
-                radius: win.pillRadius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
-                    GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, 0.12) }
-                    GradientStop { position: 0.7; color: Qt.rgba(1, 1, 1, 0.06) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.28) }
-                }
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: rimMask
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
-                }
-            }
-            Rectangle {
-                id: rimMask
-                anchors.fill: parent
-                radius: win.pillRadius
-                color: "transparent"
-                border.width: 1.5
-                border.color: "white"
-                visible: false
-                layer.enabled: true
-            }
+            // Liquid-glass light: sheen + rim (components/RimLight.qml).
+            RimLight { radius: win.pillRadius }
 
             // Mode: a search glyph for apps, an icon chip for files / web.
             Item {
