@@ -276,7 +276,7 @@ PanelWindow {
                     visible: input.text === ""
                     text: Launcher.mode === "files" ? "Search files and folders"
                         : Launcher.mode === "web" ? "Search the web or type a URL"
-                        : Launcher.mode === "math" ? "2^10,  5 ft to cm,  x^2 = 4,  int x^2 dx,  \\frac{1}{3}"
+                        : Launcher.mode === "math" ? "2 + 2"
                         : "Search apps"
                     color: Colors.fixed.surfaceText
                     opacity: 0.92
