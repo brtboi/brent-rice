@@ -1,11 +1,12 @@
 [Hotkey]
-# Ctrl+Space switches English <-> Pinyin (like Ctrl+Space on a Mac).
+# Super+` switches English <-> Pinyin. (Not Ctrl+Space: VS Code's
+# autocomplete and others use it, and fcitx would take it in every text field.)
 EnumerateWithTriggerKeys=True
 # Skip the first input method when going through the list (no)
 EnumerateSkipFirst=False
 
 [Hotkey/TriggerKeys]
-0=Control+space
+0=Super+grave
 
 [Behavior]
 # Same input method in every window (like Windows/macOS), not per app
