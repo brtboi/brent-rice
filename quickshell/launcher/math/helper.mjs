@@ -50,7 +50,8 @@ const KEYWORDS = "int|iint|oint|sum|prod|lim|sin|cos|tan|sec|csc|cot|arcsin|arcc
     "ln|log|exp|det|min|max|pi|theta|alpha|beta|gamma|delta|lambda|mu|sigma|phi|omega|infty";
 function texKeywords(src) {
     let s = src.replace(new RegExp(`(?<![\\\\a-zA-Z])(${KEYWORDS})(?![a-zA-Z])`, "g"), "\\$1")
-               .replace(/(?<![\\a-zA-Z])oo(?![a-zA-Z])/g, "\\infty");
+               .replace(/(?<![\\a-zA-Z])oo(?![a-zA-Z])/g, "\\infty")
+               .replace(/\*/g, "\\cdot ");                 // like AsciiMath's *
     // sqrt(x) → \sqrt{x}
     for (let guard = 0; guard < 20; guard++) {
         const m = /(?<!\\)\bsqrt\(/.exec(s);
@@ -78,6 +79,7 @@ function typeset(src, tex, color) {
     if (tex) src = texKeywords(src);
     else src = matrixToAscii(src).replace(/\s+(at|where)\s+/g, ' " $1 " ')    // words, not a*t
                   .replace(/\bcbrt\(/g, "root(3)(")              // AsciiMath has no cbrt
+                  .replace(/\bhbar\b/g, "ℏ")                      // not h with a bar over "ar"
                   .replace(/\broot\(([^(),]+),\s*([^()]+)\)/g, "root($2)($1)")   // qalc's root(x, n)
                   .replace(/\blog(2|10)\(/g, "log_$1(")
                   // Other function names AsciiMath doesn't know (rand,

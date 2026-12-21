@@ -288,7 +288,9 @@ PanelWindow {
                     if (e.key === Qt.Key_Escape) {
                         Launcher.hide();
                     } else if (e.key === Qt.Key_Backspace && text === "" && Launcher.mode !== "apps") {
-                        Launcher.mode = "apps";
+                        // Holding Backspace clears the text but stops there:
+                        // leaving the mode takes a fresh press.
+                        if (!e.isAutoRepeat) Launcher.mode = "apps";
                     } else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) {
                         list.move(1);
                     } else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) {
