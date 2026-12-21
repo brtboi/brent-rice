@@ -1,0 +1,246 @@
+// The launcher's "=" mode (services/Launcher.qml): one long-running process.
+//
+// Reads one JSON request per line on stdin:
+//   {"id": 3, "expr": "int x^2 dx", "color": "#e6e1e5"}
+// and answers with one JSON line on stdout:
+//   {"id": 3, "ok": true, "result": "x^3/3 + C",
+//    "inSvg": {"file": "/run/…/3-in.svg", "w": 60, "h": 40}, "outSvg": {…}}
+// (an svg is null when it couldn't be typeset).
+//
+// The expression is typed Desmos-style (AsciiMath: sqrt, int, sum, pi, sin,
+// x^2, a/b…) or as LaTeX (anything with a backslash). It's translated to
+// qalc's syntax and computed by qalc (libqalculate: units, currencies,
+// solving, calculus). Both the expression and the answer are typeset by
+// MathJax into SVG files that the launcher shows.
+import { createRequire } from "node:module";
+import { execFile } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import readline from "node:readline";
+
+const require = createRequire(import.meta.url);
+const { mathjax } = require("mathjax-full/js/mathjax.js");
+const { TeX } = require("mathjax-full/js/input/tex.js");
+const { AsciiMath } = require("mathjax-full/js/input/asciimath.js");
+const { SVG } = require("mathjax-full/js/output/svg.js");
+const { liteAdaptor } = require("mathjax-full/js/adaptors/liteAdaptor.js");
+const { RegisterHTMLHandler } = require("mathjax-full/js/handlers/html.js");
+const { AllPackages } = require("mathjax-full/js/input/tex/AllPackages.js");
+
+const adaptor = liteAdaptor();
+RegisterHTMLHandler(adaptor);
+const texDoc = mathjax.document("", {
+    InputJax: new TeX({ packages: AllPackages.filter(p => p !== "bussproofs") }),
+    OutputJax: new SVG({ fontCache: "none" }),
+});
+const amDoc = mathjax.document("", {
+    InputJax: new AsciiMath(),
+    OutputJax: new SVG({ fontCache: "none" }),
+});
+
+const OUT = path.join(process.env.XDG_RUNTIME_DIR || "/tmp", "launcher-math");
+fs.mkdirSync(OUT, { recursive: true });
+for (const f of fs.readdirSync(OUT)) fs.rmSync(path.join(OUT, f), { force: true });
+const EX = 8;   // px per ex in the SVG files (the launcher scales them anyway)
+
+// ---------- typesetting ----------
+
+// Plain keywords inside LaTeX ("\\frac{1}{2} + int_0^1 x dx"): make them commands.
+const KEYWORDS = "int|iint|oint|sum|prod|lim|sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|" +
+    "ln|log|exp|det|min|max|pi|theta|alpha|beta|gamma|delta|lambda|mu|sigma|phi|omega|infty";
+function texKeywords(src) {
+    let s = src.replace(new RegExp(`(?<![\\\\a-zA-Z])(${KEYWORDS})(?![a-zA-Z])`, "g"), "\\$1")
+               .replace(/(?<![\\a-zA-Z])oo(?![a-zA-Z])/g, "\\infty");
+    // sqrt(x) → \sqrt{x}
+    for (let guard = 0; guard < 20; guard++) {
+        const m = /(?<!\\)\bsqrt\(/.exec(s);
+        if (!m) break;
+        const i = m.index + 4, j = closing(s, i);
+        if (j < 0) break;
+        s = s.slice(0, m.index) + `\\sqrt{${s.slice(i + 1, j)}}` + s.slice(j + 1);
+    }
+    return s;
+}
+
+function typeset(src, tex, color) {
+    if (!src.trim()) return null;
+    if (tex) src = texKeywords(src);
+    try {
+        const doc = tex ? texDoc : amDoc;
+        const node = doc.convert(src, { display: true, em: 2 * EX, ex: EX, containerWidth: 4000 });
+        let svg = adaptor.innerHTML(node);
+        if (/data-mjx-error|merror/.test(svg)) return null;
+        // Qt's SVG renderer: sizes in px, no currentColor.
+        svg = svg.replace(/(width|height)="([\d.]+)ex"/g, (_, k, v) => `${k}="${(parseFloat(v) * EX).toFixed(2)}px"`)
+                 .replace(/currentColor/g, color)
+                 .replace(/ style="[^"]*"/, "");
+        if (!/xmlns=/.test(svg)) svg = svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+        return svg;
+    } catch (e) {
+        return null;
+    }
+}
+
+let fileNo = 0;
+const written = [];
+// Writes the SVG; returns {file, w, h} (its size in px) or null.
+function writeSvg(svg, tag) {
+    if (!svg) return null;
+    const f = path.join(OUT, `${++fileNo}-${tag}.svg`);
+    fs.writeFileSync(f, svg);
+    written.push(f);
+    while (written.length > 40) fs.rmSync(written.shift(), { force: true });
+    const w = parseFloat(/width="([\d.]+)px"/.exec(svg)?.[1] ?? "0");
+    const h = parseFloat(/height="([\d.]+)px"/.exec(svg)?.[1] ?? "0");
+    return { file: f, w, h };
+}
+
+// ---------- input → qalc ----------
+
+// The matching closing bracket for the one at s[i].
+function closing(s, i) {
+    const open = s[i], close = { "(": ")", "{": "}", "[": "]" }[open];
+    let depth = 0;
+    for (let j = i; j < s.length; j++) {
+        if (s[j] === open) depth++;
+        else if (s[j] === close && --depth === 0) return j;
+    }
+    return -1;
+}
+
+// A bound after _ or ^: {…}, (…) or one token.
+function bound(s, i) {
+    if (s[i] === "{" || s[i] === "(") {
+        const j = closing(s, i);
+        if (j > 0) return [s.slice(i + 1, j), j + 1];
+    }
+    const m = /^(-?[\w.]+|\\?[a-zA-Z]+|.)/.exec(s.slice(i));
+    return [m[0], i + m[0].length];
+}
+
+// LaTeX → plain (AsciiMath-like) syntax, which then goes through plainToQalc.
+function texToPlain(s) {
+    let out = s.replace(/\\left|\\right|\\,|\\;|\\!|\\ |\\displaystyle/g, " ")
+               .replace(/\\(cdot|times)/g, "*").replace(/\\div/g, "/")
+               .replace(/\\infty/g, "oo").replace(/\\le(q)?\b/g, "<=").replace(/\\ge(q)?\b/g, ">=")
+               .replace(/\\neq?\b/g, "!=").replace(/\\pm/g, "+-")
+               .replace(/\\operatorname\{(\w+)\}/g, "$1");
+    // \frac{a}{b}, \sqrt[n]{x}, \sqrt{x}, innermost first.
+    for (let guard = 0; guard < 50; guard++) {
+        const m = /\\(d|t)?frac\s*\{/.exec(out) || /\\sqrt\s*[\[{]/.exec(out);
+        if (!m) break;
+        let i = m.index + m[0].length - 1;
+        if (m[0].includes("frac")) {
+            const j = closing(out, i);
+            const k = out.indexOf("{", j);
+            const l = closing(out, k);
+            if (j < 0 || k < 0 || l < 0) break;
+            out = out.slice(0, m.index) + `((${out.slice(i + 1, j)})/(${out.slice(k + 1, l)}))` + out.slice(l + 1);
+        } else if (out[i] === "[") {
+            const j = closing(out, i);
+            const k = out.indexOf("{", j);
+            const l = closing(out, k);
+            if (j < 0 || k < 0 || l < 0) break;
+            out = out.slice(0, m.index) + `root(${out.slice(k + 1, l)}, ${out.slice(i + 1, j)})` + out.slice(l + 1);
+        } else {
+            const j = closing(out, i);
+            if (j < 0) break;
+            out = out.slice(0, m.index) + `sqrt(${out.slice(i + 1, j)})` + out.slice(j + 1);
+        }
+    }
+    return out.replace(/\\([a-zA-Z]+)/g, "$1").replace(/[{}]/g, m => (m === "{" ? "(" : ")"));
+}
+
+// int / sum / prod / d/dx in the typed syntax → qalc functions.
+function plainToQalc(s) {
+    s = s.replace(/×|·/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\boo\b/g, "infinity");
+
+    // d/dx f  →  diff(f, x)
+    s = s.replace(/\bd\/d([a-zA-Z])\s*(.+)$/, (_, v, f) => `diff(${f}, ${v})`);
+
+    // int_a^b f dx  /  int f dx  →  integrate(f, x[, a, b])
+    let m = /\bint\b/.exec(s);
+    if (m) {
+        let i = m.index + 3, lo = null, hi = null;
+        for (let pass = 0; pass < 2; pass++) {
+            if (s[i] === "_") [lo, i] = bound(s, i + 1);
+            else if (s[i] === "^") [hi, i] = bound(s, i + 1);
+        }
+        const rest = s.slice(i);
+        const d = /^(.*?)\s*\*?\s*d([a-zA-Z])\s*$/.exec(rest);
+        const body = d ? d[1] : rest;
+        const v = d ? d[2] : "x";
+        const args = lo !== null && hi !== null ? `, ${v}, ${lo}, ${hi}` : `, ${v}`;
+        s = s.slice(0, m.index) + `integrate(${body.trim()}${args})`;
+    }
+
+    // sum_(i=1)^n f  →  sum(f, 1, n, i)   (same for prod → product)
+    m = /\b(sum|prod)\b/.exec(s);
+    if (m) {
+        let i = m.index + m[0].length, lo = null, hi = null;
+        for (let pass = 0; pass < 2; pass++) {
+            if (s[i] === "_") [lo, i] = bound(s, i + 1);
+            else if (s[i] === "^") [hi, i] = bound(s, i + 1);
+        }
+        const lv = lo ? /^\s*([a-zA-Z])\s*=\s*(.+)$/.exec(lo) : null;
+        if (lv && hi !== null) {
+            const fn = m[1] === "sum" ? "sum" : "product";
+            s = s.slice(0, m.index) + `${fn}(${s.slice(i).trim()}, ${lv[2]}, ${hi}, ${lv[1]})`;
+        }
+    }
+    return s;
+}
+
+// qalc's plain answer → AsciiMath for typesetting.
+function resultToAscii(r) {
+    return r.replace(/\s*\|\|\s*/g, " \\ \\ \\ ")     // "x = 2 || x = -2"
+            .replace(/\binfinity\b/g, "oo")
+            .replace(/\bsqrt\(/g, "sqrt(");
+}
+
+// ---------- qalc ----------
+
+function qalc(expr) {
+    return new Promise(resolve => {
+        execFile("qalc", ["-t", "-s", "unicode off", "-s", "upxrates 0", expr],
+            { timeout: 4000, env: { ...process.env, LANG: "C.UTF-8" } },
+            (err, stdout, stderr) => {
+                if (err && err.code === "ENOENT") return resolve({ ok: false, error: "qalc isn't installed (sudo dnf install qalculate)" });
+                const out = (stdout || "").trim().split("\n").filter(Boolean);
+                const warn = (stderr || "").trim();
+                if (!out.length) return resolve({ ok: false, error: warn || "No result" });
+                resolve({ ok: true, result: out[out.length - 1].trim(), warning: warn });
+            });
+    });
+}
+
+// ---------- main loop ----------
+
+const rl = readline.createInterface({ input: process.stdin });
+let latest = 0;
+rl.on("line", async line => {
+    let req;
+    try { req = JSON.parse(line); } catch (e) { return; }
+    latest = req.id;
+    const expr = (req.expr || "").trim();
+    const color = req.color || "#ffffff";
+    const tex = expr.includes("\\");
+    const plain = tex ? texToPlain(expr) : expr;
+    const reply = { id: req.id, expr, ok: false, result: "", error: "", inSvg: null, outSvg: null };
+    if (!expr) return console.log(JSON.stringify(reply));
+
+    reply.inSvg = writeSvg(typeset(expr, tex, color), "in");
+    const q = await qalc(plainToQalc(plain));
+    if (req.id !== latest) return;    // a newer request is on its way
+    Object.assign(reply, q);
+    if (q.ok) {
+        // An answer that's just the question back (e.g. a bare unknown word) isn't one.
+        if (q.result.replace(/\s/g, "") === expr.replace(/\s/g, "") && !/\d/.test(expr)) {
+            reply.ok = false;
+            reply.error = "";
+        } else {
+            reply.outSvg = writeSvg(typeset(resultToAscii(q.result), false, color), "out");
+        }
+    }
+    console.log(JSON.stringify(reply));
+});

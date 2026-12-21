@@ -17,7 +17,8 @@ import "../services"
 // (BackgroundEffect, ext-background-effect), and those areas follow the
 // animation. Saturation / non-xray: layer-rule "quickshell-launcher".
 //
-// Keys: type to search; "/" first = files, "?" first = web (Backspace on
+// Keys: type to search; "/" first = files, "?" first = web, "=" first =
+// math (Enter / click copies the answer) (Backspace on
 // an empty field goes back to apps). Up/Down (or Ctrl+K/J, Tab) select,
 // Enter opens, Shift+Enter shows a file in its folder, Esc closes.
 PanelWindow {
@@ -35,6 +36,10 @@ PanelWindow {
     readonly property int pillHeight: 56
     readonly property int pillRadius: 28
     readonly property int rowHeight: 52
+    // The math answer row: typeset question (small) over the answer (big).
+    readonly property real mathInScale: 1.0
+    readonly property real mathOutScale: 1.5
+    readonly property int mathTextWidth: 640 - cardPad * 2 - 58 - 90
     readonly property int maxRows: 7
     readonly property int cardPad: 8
 
@@ -212,7 +217,8 @@ PanelWindow {
 
                     MaterialIcon {
                         anchors.centerIn: parent
-                        icon: Launcher.mode === "web" ? "travel_explore" : "folder_open"
+                        icon: Launcher.mode === "web" ? "travel_explore"
+                            : Launcher.mode === "math" ? "calculate" : "folder_open"
                         size: 18
                         color: Colors.fixed.primaryContainerText
                     }
@@ -270,6 +276,7 @@ PanelWindow {
                     visible: input.text === ""
                     text: Launcher.mode === "files" ? "Search files and folders"
                         : Launcher.mode === "web" ? "Search the web or type a URL"
+                        : Launcher.mode === "math" ? "2^10,  5 ft to cm,  x^2 = 4,  int x^2 dx,  \\frac{1}{3}"
                         : "Search apps"
                     color: Colors.fixed.surfaceText
                     opacity: 0.92
@@ -329,6 +336,7 @@ PanelWindow {
                 }
                 Hint { key: "/"; label: "Files" }
                 Hint { key: "?"; label: "Web" }
+                Hint { key: "="; label: "Math" }
             }
         }
 
@@ -338,7 +346,8 @@ PanelWindow {
             y: pill.height + 10
             width: parent.width
             readonly property int rows: Math.min(win.maxRows, list.count)
-            height: rows > 0 ? rows * win.rowHeight + win.cardPad * 2 : 0
+            readonly property real listHeight: Math.min(win.maxRows * win.rowHeight, list.contentHeight)
+            height: rows > 0 ? listHeight + win.cardPad * 2 : 0
             Behavior on height { NumberAnimation { id: cardAnim; duration: 220; easing.type: Easing.OutCubic } }
             clip: true
             opacity: height > 0 ? 1 : 0
@@ -358,7 +367,7 @@ PanelWindow {
                 x: win.cardPad
                 y: win.cardPad
                 width: parent.width - win.cardPad * 2
-                height: card.rows * win.rowHeight
+                height: card.listHeight
                 model: Launcher.results
                 interactive: count > win.maxRows
                 clip: true
@@ -397,7 +406,8 @@ PanelWindow {
                     property bool settled: false
                     Component.onCompleted: Qt.callLater(() => row.settled = true)
                     width: list.width
-                    height: win.rowHeight
+                    readonly property bool isMath: modelData.kind === "math"
+                    height: isMath ? Math.max(win.rowHeight + 12, mathCol.implicitHeight + 24) : win.rowHeight
 
                     Rectangle {
                         anchors.fill: parent
@@ -438,7 +448,74 @@ PanelWindow {
                         }
                     }
 
+                    // Math: the question typeset small, the answer typeset big
+                    // (plain text when it couldn't be typeset).
+                    component MathSvg: Image {
+                        property var svg: null
+                        property real factor: 1
+                        readonly property real natW: (svg?.w ?? 0) * factor
+                        readonly property real natH: (svg?.h ?? 0) * factor
+                        readonly property real fit: natW > win.mathTextWidth ? win.mathTextWidth / natW : 1
+                        visible: !!svg && status === Image.Ready
+                        source: svg ? "file://" + svg.file : ""
+                        width: natW * fit
+                        height: natH * fit
+                        sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        asynchronous: false
+                        cache: false
+                    }
                     Column {
+                        id: mathCol
+                        visible: row.isMath
+                        anchors.left: lead.right
+                        anchors.leftMargin: 14
+                        anchors.right: keyHint.left
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        opacity: row.modelData.stale ? 0.6 : 1
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                        MathSvg { id: inSvg; svg: row.isMath ? row.modelData.inSvg : null; factor: win.mathInScale; opacity: 0.75 }
+                        Label {
+                            visible: row.isMath && !inSvg.visible
+                            width: parent.width
+                            text: row.modelData.subtitle ?? ""
+                            secondary: true
+                            color: Colors.fixed.surfaceVariantText
+                        }
+                        Row {
+                            spacing: 10
+                            visible: row.isMath && (row.modelData.ok ?? false)
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "="
+                                font.pixelSize: 22
+                                color: Colors.fixed.surfaceVariantText
+                            }
+                            MathSvg { id: outSvg; svg: row.isMath ? row.modelData.outSvg : null; factor: win.mathOutScale }
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: !outSvg.visible
+                                text: row.modelData.title ?? ""
+                                font.pixelSize: 20
+                                color: row.current ? Colors.fixed.secondaryContainerText : Colors.fixed.surfaceText
+                            }
+                        }
+                        Label {
+                            visible: row.isMath && !(row.modelData.ok ?? false) && (row.modelData.title ?? "") !== "…"
+                            width: parent.width
+                            text: row.modelData.title ?? ""
+                            secondary: true
+                            wrapMode: Text.Wrap
+                            color: Colors.fixed.surfaceVariantText
+                        }
+                    }
+
+                    Column {
+                        visible: !row.isMath
                         anchors.left: lead.right
                         anchors.leftMargin: 14
                         anchors.right: keyHint.left
@@ -471,6 +548,7 @@ PanelWindow {
                         color: Colors.fixed.surfaceVariantText
                         opacity: row.current ? 1 : 0
                         text: row.modelData.kind === "file" ? "↵ Open   ⇧↵ Show in folder"
+                            : row.isMath ? ((row.modelData.ok ?? false) ? "↵ Copy" : "")
                             : row.modelData.kind === "app" ? "↵ Launch" : "↵"
                     }
 

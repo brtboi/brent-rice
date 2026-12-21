@@ -17,3 +17,4 @@ wtype
 cava
 unicode-emoji
 pam-kwallet
+qalculate

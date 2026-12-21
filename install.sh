@@ -49,6 +49,12 @@ if [[ ! -f "$FONT" ]]; then
 fi
 mkdir -p "$HOME/Pictures/Screenshots"
 
+# The launcher's "=" math mode: MathJax for typesetting (qalc comes from
+# packages.txt: qalculate).
+if [[ ! -d "$DIR/quickshell/launcher/math/node_modules" ]] && command -v npm >/dev/null; then
+    (cd "$DIR/quickshell/launcher/math" && npm install --no-audit --no-fund)
+fi
+
 if command -v niri >/dev/null; then
     niri validate -c "$DIR/niri/config.kdl"
 fi

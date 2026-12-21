@@ -11,15 +11,17 @@ import QtQuick
 //   (none)  apps, ranked by match quality and how often you launch them
 //   /       files and folders in ~ (fd: skips hidden and git-ignored files)
 //   ?       the web: opens a new Firefox window (a URL goes straight there)
+//   =       math: qalc computes it, MathJax typesets it (launcher/math/
+//           helper.mjs); Enter or a click copies the answer
 Singleton {
     id: root
 
     property bool open: false
     property string output: ""
-    property string mode: "apps"          // apps | files | web
+    property string mode: "apps"          // apps | files | web | math
     property string query: ""
 
-    readonly property var prefixes: ({ "/": "files", "?": "web" })
+    readonly property var prefixes: ({ "/": "files", "?": "web", "=": "math" })
     readonly property string searchUrl: "https://www.google.com/search?q="
 
     function show() {
@@ -54,6 +56,7 @@ Singleton {
     // (Material Symbol), run() }.
     readonly property var results: mode === "apps" ? appResults
                                  : mode === "files" ? fileResults
+                                 : mode === "math" ? mathResults
                                  : webResults
 
     // ---- apps ----
@@ -252,6 +255,65 @@ Singleton {
                 root.fileResults = rows.slice(0, 40).map(x => x.r);
             }
         }
+    }
+
+    // ---- math ----
+    // One long-running helper (node + MathJax); started the first time "="
+    // is used. Requests carry an id; only the answer to the latest counts.
+    readonly property string mathQuery: mode === "math" && open ? query.trim() : ""
+    property int mathId: 0
+    property var mathReply: null
+    onMathQueryChanged: {
+        if (mathQuery === "") { mathReply = null; return; }
+        if (!mathProc.running) mathProc.running = true;
+        mathTimer.restart();
+    }
+    Timer {
+        id: mathTimer
+        interval: 60
+        onTriggered: {
+            if (root.mathQuery === "") return;
+            const c = Colors.fixed.surfaceText;
+            const hex = "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+            root.mathId++;
+            mathProc.write(JSON.stringify({ id: root.mathId, expr: root.mathQuery, color: hex }) + "\n");
+        }
+    }
+    Process {
+        id: mathProc
+        command: ["setpriv", "--pdeathsig", "TERM",
+                  root.home + "/.local/share/fnm/aliases/default/bin/node",
+                  Quickshell.shellDir + "/launcher/math/helper.mjs"]
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: line => {
+                try {
+                    const r = JSON.parse(line);
+                    if (r.id === root.mathId) root.mathReply = r;
+                } catch (e) {}
+            }
+        }
+        // It died (or never started): try again on the next keystroke.
+        onExited: root.mathReply = null
+    }
+    function copy(text) { Quickshell.execDetached(["wl-copy", "--", text]); }
+
+    readonly property var mathResults: {
+        const r = mathReply;
+        if (mathQuery === "" || !r || r.expr !== mathQuery) {
+            // Still working (or nothing typed): keep showing the last answer.
+            return r && mathQuery !== "" ? mathRows(r, true) : [];
+        }
+        return mathRows(r, false);
+    }
+    function mathRows(r, stale) {
+        if (!r.ok) {
+            if (!r.inSvg && !r.error) return [];
+            return [{ kind: "math", title: r.error || "…", subtitle: r.expr, inSvg: r.inSvg, outSvg: null,
+                      ok: false, glyph: "calculate", run: () => false }];
+        }
+        return [{ kind: "math", title: r.result, subtitle: r.expr, inSvg: r.inSvg, outSvg: r.outSvg,
+                  ok: true, stale, glyph: "calculate", run: () => root.copy(r.result) }];
     }
 
     // ---- launch counts (ranking) ----
