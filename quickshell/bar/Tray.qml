@@ -47,12 +47,15 @@ Pill {
         }
     }
 
-    visible: SystemTray.items.values.length > 0
+    // fcitx5's own icon is left out: the input-method pill (InputPill)
+    // shows the language instead.
+    readonly property var items: SystemTray.items.values.filter(i => i.id !== "Fcitx")
+    visible: items.length > 0
     padding: 8
     spacing: 6
 
     Repeater {
-        model: SystemTray.items
+        model: root.items
 
         Item {
             id: item

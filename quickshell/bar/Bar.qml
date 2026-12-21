@@ -82,7 +82,7 @@ PanelWindow {
         anchors { left: clock.right; leftMargin: Theme.gap; verticalCenter: parent.verticalCenter }
     }
 
-    // Right: mic/camera indicators, tray, notifications bell, status (+ control center toggle)
+    // Right: mic/camera indicators, tray, notifications bell, status (+ control center toggle), typing language
     RowLayout {
         anchors { right: parent.right; rightMargin: Theme.edgeMargin; verticalCenter: parent.verticalCenter }
         spacing: Theme.gap
@@ -91,5 +91,6 @@ PanelWindow {
         Tray { window: bar; screenName: bar.screen?.name ?? "" }
         Bell { screenName: bar.screenName }
         Status { id: status; screenName: bar.screenName }
+        InputPill { screenName: bar.screenName }
     }
 }

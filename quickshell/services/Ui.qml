@@ -117,7 +117,7 @@ Singleton {
         function display(): void { root.openCc("", "display"); }
     }
 
-    //   qs ipc call bar media | privacy | calendar | stats | notifs   (toggle the bar popouts)
+    //   qs ipc call bar media | privacy | calendar | stats | notifs | inputmethod   (toggle the bar popouts)
     //   qs ipc call bar rename   (rename the focused workspace inline; again = save)
     IpcHandler {
         target: "bar"
@@ -126,6 +126,7 @@ Singleton {
         function calendar(): void { root.togglePopout("calendar", ""); }
         function stats(): void { root.togglePopout("stats", ""); }
         function notifs(): void { root.togglePopout("notifs", ""); }
+        function inputmethod(): void { root.togglePopout("inputmethod", ""); }
         function close(): void { root.popout = ""; }
         function rename(): void {
             if (root.renamingOutput !== "") { root.commitRename(); return; }   // again = save
