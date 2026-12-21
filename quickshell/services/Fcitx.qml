@@ -88,7 +88,7 @@ Singleton {
     // ---------- theme ----------
     // fcitx5's candidate bar and the label at the caret, drawn like the
     // shell (Colors): a rounded dark card with a faint outline, the picked
-    // candidate as an accent pill. Written to ~/.local/share/fcitx5/themes/
+    // candidate as an accent pill. Kept compact: little padding. Written to ~/.local/share/fcitx5/themes/
     // quickshell (classicui.conf: Theme=quickshell) and rewritten whenever
     // the colors change (they follow the wallpaper). Sizes are logical px
     // (fcitx scales them with the screen).
@@ -113,23 +113,23 @@ Singleton {
         const m = (sec, l, r, t, b) => `[${sec}]\nLeft=${l}\nRight=${r}\nTop=${t}\nBottom=${b}\n\n`;
         return "[Metadata]\nName=Quickshell\nVersion=1\nAuthor=dotfiles\nDescription=Matches the quickshell bar (written by services/Fcitx.qml)\nScaleWithDPI=True\n\n"
              + `[InputPanel]\nNormalColor=${text}\nHighlightCandidateColor=${onAccent}\nHighlightColor=${onAccent}\nHighlightBackgroundColor=${accent}\nPageButtonAlignment=Last Candidate\n\n`
-             + m("InputPanel/TextMargin", 10, 10, 7, 7)
-             + m("InputPanel/ContentMargin", 7, 7, 7, 7)
-             + "[InputPanel/Background]\nImage=panel.svg\n\n" + m("InputPanel/Background/Margin", 16, 16, 16, 16)
-             + "[InputPanel/Highlight]\nImage=highlight.svg\n\n" + m("InputPanel/Highlight/Margin", 10, 10, 10, 10)
+             + m("InputPanel/TextMargin", 6, 6, 3, 3)
+             + m("InputPanel/ContentMargin", 4, 4, 4, 4)
+             + "[InputPanel/Background]\nImage=panel.svg\n\n" + m("InputPanel/Background/Margin", 10, 10, 10, 10)
+             + "[InputPanel/Highlight]\nImage=highlight.svg\n\n" + m("InputPanel/Highlight/Margin", 7, 7, 7, 7)
              + "[InputPanel/PrevPage]\nImage=prev.svg\n\n" + m("InputPanel/PrevPage/ClickMargin", 5, 5, 4, 4)
              + "[InputPanel/NextPage]\nImage=next.svg\n\n" + m("InputPanel/NextPage/ClickMargin", 5, 5, 4, 4)
              + `[Menu]\nNormalColor=${text}\nHighlightCandidateColor=${onAccent}\n\n`
-             + "[Menu/Background]\nImage=panel.svg\n\n" + m("Menu/Background/Margin", 16, 16, 16, 16)
+             + "[Menu/Background]\nImage=panel.svg\n\n" + m("Menu/Background/Margin", 10, 10, 10, 10)
              + m("Menu/ContentMargin", 6, 6, 6, 6)
-             + "[Menu/Highlight]\nImage=highlight.svg\n\n" + m("Menu/Highlight/Margin", 10, 10, 10, 10)
+             + "[Menu/Highlight]\nImage=highlight.svg\n\n" + m("Menu/Highlight/Margin", 7, 7, 7, 7)
              + `[Menu/Separator]\nColor=${hex(Colors.outlineVariant)}\n\n`
              + m("Menu/TextMargin", 8, 8, 6, 6);
     }
     readonly property var themeFiles: [
         ["theme.conf", themeConf],
-        ["panel.svg", svgRect(40, 16, hex(Colors.surfaceContainer), 0.97, hex(Colors.outlineVariant))],
-        ["highlight.svg", svgRect(24, 10, hex(Colors.primary), 1, "")],
+        ["panel.svg", svgRect(24, 10, hex(Colors.surfaceContainer), 0.97, hex(Colors.outlineVariant))],
+        ["highlight.svg", svgRect(16, 7, hex(Colors.primary), 1, "")],
         ["prev.svg", svgChevron(true, hex(Colors.surfaceVariantText))],
         ["next.svg", svgChevron(false, hex(Colors.surfaceVariantText))],
     ]

@@ -17,7 +17,10 @@ Pill {
 
     visible: Fcitx.available && Fcitx.shortLabel !== ""
     padding: 0
-    implicitWidth: Math.max(Theme.pillHeight, label.implicitWidth + 22)
+    // Fixed width (fits "EN" with room), so switching to 中 never shifts
+    // the rest of the bar; the label is centered in it.
+    implicitWidth: Theme.pillHeight + 18
+    animateWidth: false
     color: open ? Qt.alpha(Colors.primary, 0.22) : Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -35,7 +38,9 @@ Pill {
         }
         Text {
             id: label
-            anchors.centerIn: parent
+            anchors.fill: parent
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
             text: Fcitx.shortLabel
             color: Fcitx.current.startsWith("keyboard-") ? Colors.surfaceText : Colors.primary
             font.family: Theme.font
