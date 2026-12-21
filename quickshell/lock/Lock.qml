@@ -79,7 +79,7 @@ Scope {
         fprintState = "off";
     }
     function startFprint() {
-        if (!locked || !fprintEnrolled || fprint.active) return;
+        if (!locked || !fprintEnrolled || fprint.active || sleeping) return;
         if (fprintState === "off" && fprintNote !== "") fprintNote = "";   // reader back
         fprintState = "scanning";
         fprintNoMatch = false;
@@ -175,6 +175,47 @@ Scope {
         if (fprintErrors === 3) note("Fingerprint reader not responding. Use your password", true, true);
         fprintRetry.interval = fprintErrors === 1 ? 500 : Math.min(10000, 2000 * (fprintErrors - 1));
         fprintRetry.restart();
+    }
+
+    // Sleep: a scan left running while the laptop suspends errors out
+    // ("Cannot run while suspended") and fprintd can't release the reader,
+    // so it stays stuck after resume and every retry fails. So hold a sleep
+    // delay lock, and when logind announces sleep, stop the scan, give the
+    // reader a moment to be released, then let the laptop go. Start
+    // listening again shortly after resume.
+    property bool sleeping: false
+    property bool sleepReady: false   // scan stopped; inhibitor dropped
+    function prepareSleep() {
+        sleeping = true;
+        fprintRetry.stop();
+        if (fprint.active) fprint.abort();
+        sleepRelease.restart();
+    }
+    function resumed() {
+        sleeping = false;
+        sleepReady = false;
+        sleepRelease.stop();
+        fprintErrors = 0;
+        if (fprintNote !== "" && fprintNoteError) fprintNote = "";
+        fprintRetry.interval = 1500;
+        if (locked) fprintRetry.restart();
+    }
+    Timer { id: sleepRelease; interval: 400; onTriggered: root.sleepReady = true }
+    Process {
+        running: root.fprintEnrolled && !root.sleepReady
+        command: ["setpriv", "--pdeathsig", "TERM", "systemd-inhibit", "--what=sleep", "--mode=delay",
+            "--who=Lock screen", "--why=Stop the fingerprint scan before sleep", "sleep", "infinity"]
+    }
+    Process {
+        running: root.fprintEnrolled
+        command: ["setpriv", "--pdeathsig", "TERM", "gdbus", "monitor", "--system",
+            "--dest", "org.freedesktop.login1", "--object-path", "/org/freedesktop/login1"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.indexOf("PrepareForSleep (true") >= 0) root.prepareSleep();
+                else if (line.indexOf("PrepareForSleep (false") >= 0) root.resumed();
+            }
+        }
     }
 
     // Does this user have a fingerprint enrolled?
