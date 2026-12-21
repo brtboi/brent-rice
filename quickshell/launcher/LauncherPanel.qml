@@ -474,7 +474,7 @@ PanelWindow {
                         anchors.right: keyHint.left
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
+                        spacing: 12    // a small gap between the question and the answer
                         opacity: row.modelData.stale ? 0.6 : 1
                         Behavior on opacity { NumberAnimation { duration: 120 } }
 
