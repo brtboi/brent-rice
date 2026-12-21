@@ -47,7 +47,17 @@ Variants {
             : Wallpaper.isPlain(adjust) ? Wallpaper.previewOf(Wallpaper.current) : ""
         readonly property string wantKey: wantPath + (useRender ? "" : `|${crop.x}|${crop.y}|${crop.zoom}`)
         onWantKeyChanged: Qt.callLater(update)
-        Component.onCompleted: update()
+        Component.onCompleted: { update(); if (needsRender) Wallpaper.ensureRenders(true); }
+
+        // No up-to-date render for this screen (e.g. it was plugged in after
+        // the wallpaper was set): have wallpaper.py make one. An edited
+        // wallpaper can't be shown at all without it.
+        readonly property bool needsRender: !!Wallpaper.current && !useRender && !Wallpaper.applying
+        onNeedsRenderChanged: if (needsRender) Wallpaper.ensureRenders(true)
+        Connections {
+            target: Wallpaper
+            function onRenderChecked() { if (win.needsRender) Wallpaper.ensureRenders(false); }
+        }
 
         property int front: 0
         property string shownKey: ""

@@ -370,6 +370,39 @@ Singleton {
         }
     }
 
+    // Render the current wallpaper for screens that lack an up-to-date copy
+    // (`wallpaper.py restore` only renders the stale ones). `fresh`: a new
+    // need (resets the retry count); retries after a run are capped so a
+    // failing render can't loop.
+    signal renderChecked()
+    property int renderTries: 0
+    function ensureRenders(fresh) {
+        if (fresh) renderTries = 0;
+        if (renderTries >= 3) return;
+        renderDebounce.restart();
+    }
+    Timer {
+        id: renderDebounce
+        interval: 800
+        onTriggered: {
+            if (root.applying || restorer.running) { restart(); return; }
+            root.renderTries++;
+            restorer.running = true;
+        }
+    }
+    Process {
+        id: restorer
+        command: ["python3", root.script, "restore"]
+        // The state file reload (renders) comes via the FileView; give it a
+        // moment, then let screens that still lack one ask again.
+        onExited: renderRecheck.restart()
+    }
+    Timer {
+        id: renderRecheck
+        interval: 1500
+        onTriggered: root.renderChecked()
+    }
+
     // Saved state (wallpaper.py writes it): the current image, crops, and
     // the per-screen renders {output: {file, src, crop}}.
     property var renders: ({})
