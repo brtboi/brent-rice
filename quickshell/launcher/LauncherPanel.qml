@@ -231,7 +231,7 @@ PanelWindow {
                 anchors.fill: input
                 anchors.topMargin: 1.5
                 verticalAlignment: Text.AlignVCenter
-                text: input.text !== "" ? input.text : placeholder.text
+                text: input.text !== "" || input.preeditText !== "" ? input.text + input.preeditText : placeholder.text
                 font: input.font
                 color: "black"
                 opacity: 0.45
@@ -273,7 +273,9 @@ PanelWindow {
                     id: placeholder
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
-                    visible: input.text === ""
+                    // Also gone while an input method is composing (pinyin
+                    // letters not yet turned into characters).
+                    visible: input.text === "" && input.preeditText === ""
                     text: Launcher.mode === "files" ? "Search files and folders"
                         : Launcher.mode === "web" ? "Search the web or type a URL"
                         : Launcher.mode === "math" ? "2 + 2"
@@ -316,7 +318,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 visible: opacity > 0
-                opacity: Launcher.mode === "apps" && input.text === "" ? 1 : 0
+                opacity: Launcher.mode === "apps" && input.text === "" && input.preeditText === "" ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 160 } }
 
                 component Hint: Rectangle {

@@ -17,6 +17,10 @@ Singleton {
     // Output whose bar is renaming its workspace ("" = none); that bar takes
     // keyboard focus meanwhile.
     property string renamingOutput: ""
+    // The bar on this output holds the keyboard for a moment (see
+    // InputPill: switching language from the bar without fcitx's label
+    // popping up at some stale caret in the app behind).
+    property string keyboardGrabOutput: ""
     // Save the inline rename (Enter, Mod+R again, or a click anywhere else).
     signal commitRename()
     // Bar popout currently pinned open ("media", "privacy", "notifs", ... or ""), and where.

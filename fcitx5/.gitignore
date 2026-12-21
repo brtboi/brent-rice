@@ -1,0 +1,5 @@
+# fcitx5 writes its state and every add-on's defaults here; only the files
+# we set are tracked (config, profile, conf/classicui.conf, conf/quickphrase.conf).
+conf/*
+!conf/classicui.conf
+!conf/quickphrase.conf

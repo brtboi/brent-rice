@@ -54,11 +54,22 @@ Pill {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
             onClicked: m => {
-                if (m.button === Qt.RightButton) Fcitx.next();
+                if (m.button === Qt.RightButton) root.quietNext();
                 else Ui.togglePopout("inputmethod", root.screenName);
             }
         }
     }
+
+    // Right click: switch while the bar holds the keyboard for a moment.
+    // Otherwise the app behind still has a "focused" text field, and fcitx
+    // shows its switch label at that app's last caret, wherever that is.
+    // (Picking in the popout is already like this: it takes the keyboard.)
+    function quietNext() {
+        Ui.keyboardGrabOutput = root.screenName;
+        grabSwitch.restart();
+    }
+    Timer { id: grabSwitch; interval: 80; onTriggered: { Fcitx.next(); grabRelease.restart(); } }
+    Timer { id: grabRelease; interval: 200; onTriggered: if (Ui.keyboardGrabOutput === root.screenName) Ui.keyboardGrabOutput = "" }
 
     BarPopout {
         anchorItem: root

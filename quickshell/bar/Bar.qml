@@ -16,8 +16,9 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.layer: WlrLayer.Top
-    // Keyboard only while renaming a workspace inline.
-    WlrLayershell.keyboardFocus: renaming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Keyboard only while renaming a workspace inline (or for a moment
+    // while the language pill switches; Ui.keyboardGrabOutput).
+    WlrLayershell.keyboardFocus: renaming || Ui.keyboardGrabOutput === screenName ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // "Stay Awake" toggle in the control center.
     IdleInhibitor {
