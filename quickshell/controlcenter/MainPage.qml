@@ -316,7 +316,7 @@ ColumnLayout {
             readonly property var options: [
                 { profile: PowerProfile.PowerSaver, icon: "energy_savings_leaf", label: "Saver" },
                 { profile: PowerProfile.Balanced, icon: "balance", label: "Balanced" },
-                { profile: PowerProfile.Performance, icon: "bolt", label: "Performance" }
+                { profile: PowerProfile.Performance, icon: "bolt", label: "Turbo" }
             ].filter(o => o.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
 
             Repeater {

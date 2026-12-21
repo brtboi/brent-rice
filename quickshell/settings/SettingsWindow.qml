@@ -306,7 +306,7 @@ FloatingWindow {
                 spacing: 8
                 Repeater {
                     model: [[PowerProfile.PowerSaver, "energy_savings_leaf", "Saver"], [PowerProfile.Balanced, "balance", "Balanced"],
-                            [PowerProfile.Performance, "bolt", "Performance"]]
+                            [PowerProfile.Performance, "bolt", "Turbo"]]
                         .filter(m => m[0] !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
                     delegate: Chip {
                         required property var modelData
