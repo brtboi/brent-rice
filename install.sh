@@ -35,6 +35,14 @@ ln -sfn "$DIR/systemd/niri.service.d" "$HOME/.config/systemd/user/niri.service.d
 # App launcher entry for yazi (opens it in kitty).
 mkdir -p "$HOME/.local/share/applications"
 ln -sfn "$DIR/yazi/yazi.desktop" "$HOME/.local/share/applications/yazi.desktop"
+# Electron apps: launch with Wayland input-method support (fcitx5 Pinyin).
+# Desktop overrides for VS Code and Slack; Discord's Flatpak reads a flags
+# file (copied: the sandbox can't follow a symlink into ~/dotfiles).
+for f in com.microsoft.VSCode.desktop com.slack.Slack.desktop; do
+    ln -sfn "$DIR/applications/$f" "$HOME/.local/share/applications/$f"
+done
+mkdir -p "$HOME/.var/app/com.discordapp.Discord/config"
+cp "$DIR/applications/discord-flags.conf" "$HOME/.var/app/com.discordapp.Discord/config/discord-flags.conf"
 mkdir -p "$HOME/.local/share/icons/hicolor/scalable/apps"
 ln -sfn "$DIR/yazi/yazi-files.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/yazi-files.svg"
 
