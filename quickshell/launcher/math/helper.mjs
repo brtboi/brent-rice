@@ -66,10 +66,17 @@ function texKeywords(src) {
 const AM_FUNCS = new Set(("sin cos tan sec csc cot arcsin arccos arctan sinh cosh tanh sech csch coth " +
     "exp log ln det dim mod gcd lcm lub glb min max sqrt root abs floor ceil norm").split(" "));
 
+// qalc's matrix syntax [1, 2; 3, 4] (or [1 2; 3 4]) → AsciiMath's
+// [[1, 2], [3, 4]], which typesets as a matrix.
+function matrixToAscii(s) {
+    return s.replace(/\[([^\[\]]*;[^\[\]]*)\]/g, (_, m) => "[" + m.split(/\s*;\s*/)
+        .map(row => `[${row.trim().split(/\s*,\s*|\s+/).join(", ")}]`).join(", ") + "]");
+}
+
 function typeset(src, tex, color) {
     if (!src.trim()) return null;
     if (tex) src = texKeywords(src);
-    else src = src.replace(/\s+(at|where)\s+/g, ' " $1 " ')    // words, not a*t
+    else src = matrixToAscii(src).replace(/\s+(at|where)\s+/g, ' " $1 " ')    // words, not a*t
                   .replace(/\bcbrt\(/g, "root(3)(")              // AsciiMath has no cbrt
                   .replace(/\broot\(([^(),]+),\s*([^()]+)\)/g, "root($2)($1)")   // qalc's root(x, n)
                   .replace(/\blog(2|10)\(/g, "log_$1(")
@@ -250,9 +257,7 @@ function plainToQalc(s) {
 
 // qalc's plain answer → AsciiMath for typesetting.
 function resultToAscii(r) {
-    // A matrix [1, 2; 3, 4] → AsciiMath's [[1, 2], [3, 4]].
-    r = r.replace(/\[([^\[\]]*;[^\[\]]*)\]/g, (_, m) => "[" + m.split(/\s*;\s*/).map(row => `[${row}]`).join(", ") + "]");
-    return r.replace(/\s*\|\|\s*/g, " \\ \\ \\ ")     // "x = 2 || x = -2"
+    return matrixToAscii(r).replace(/\s*\|\|\s*/g, " \\ \\ \\ ")     // "x = 2 || x = -2"
             .replace(/\binfinity\b/g, "oo")
             .replace(/≈/g, "~~")
             .replace(/\bcbrt\(/g, "root(3)(")         // AsciiMath has no cbrt
