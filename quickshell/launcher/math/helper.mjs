@@ -154,6 +154,22 @@ function writeSvg(svg, tag) {
 
 // ---------- input → qalc ----------
 
+// Close brackets left open, innermost first. A trailing "dx" (an
+// integral's) stays outside them: "int e^(-x^2 dx" → "int e^(-x^2) dx".
+function autoClose(s) {
+    const pairs = { "(": ")", "[": "]", "{": "}" }, stack = [];
+    for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (s[i - 1] === "\\") continue;            // \{ \} in TeX are characters
+        if (pairs[c]) stack.push(pairs[c]);
+        else if (stack.length && c === stack[stack.length - 1]) stack.pop();
+    }
+    if (!stack.length) return s;
+    const closers = stack.reverse().join("");
+    const dx = /\bint(?![a-zA-Z0-9])|\\int/.test(s) ? /(\s*\*?\s*\bd[a-zA-Z]\s*)$/.exec(s) : null;
+    return dx ? s.slice(0, dx.index) + closers + dx[1] : s + closers;
+}
+
 // The matching closing bracket for the one at s[i].
 function closing(s, i) {
     const open = s[i], close = { "(": ")", "{": "}", "[": "]" }[open];
@@ -320,11 +336,13 @@ rl.on("line", async line => {
     const expr = (req.expr || "").trim();
     const color = req.color || "#ffffff";
     const tex = expr.includes("\\");
-    const plain = tex ? texToPlain(expr) : expr;
+    // Unclosed brackets are closed for you (typing "int e^(-x^2" works).
+    const closed = autoClose(expr);
+    const plain = tex ? texToPlain(closed) : closed;
     const reply = { id: req.id, expr, ok: false, result: "", error: "", inSvg: null, outSvg: null };
     if (!expr) return console.log(JSON.stringify(reply));
 
-    reply.inSvg = writeSvg(typeset(expr, tex, color), "in");
+    reply.inSvg = writeSvg(typeset(closed, tex, color), "in");
     const q = await qalc(plainToQalc(plain));
     if (req.id !== latest) return;    // a newer request is on its way
     Object.assign(reply, q);
