@@ -4,7 +4,8 @@ import QtQuick
 import "../components"
 import "../services"
 
-// The focused workspace's tape: one pill per tiled window, in tape order
+// This monitor's workspace tape (the focused one, or, while focus is on
+// another monitor, the one showing here): one pill per tiled window, in tape order
 // (column by column, top to bottom within a column). The focused window's
 // pill shows its icon + app name ("Firefox", not the tab title); the
 // others are circles with a dimmed icon. Click a pill to focus that window.
@@ -107,11 +108,27 @@ Item {
     readonly property var focusedWsId: Niri.workspaces.find(x => x.is_focused)?.id ?? null
     onFocusedWsIdChanged: refresh()
 
+    // Each bar shows its own monitor. While focus is on another monitor,
+    // this one shows its active workspace, with that workspace's last
+    // focused window as the wide pill.
+    readonly property bool focusedHere: Niri.workspaces.find(x => x.is_focused)?.output === screenName
+    readonly property var ownWs: Niri.workspaces.find(x => x.output === screenName && x.is_active) ?? null
+    onFocusedHereChanged: refresh()
+    onOwnWsChanged: refresh()
+
     function refresh() {
-        const w = win;
+        const w = focusedHere ? win : null;
         let wsId, entries;
         let focus = w ? w.id : null;   // the wide pill
-        if (w) {
+        if (!focusedHere) {
+            if (!ownWs) return;
+            wsId = ownWs.id;
+            focus = ownWs.active_window_id ?? null;
+            let list = tape(wsId);
+            const active = focus !== null ? Niri.windows[focus] : null;
+            if (active && !list.some(x => x.id === active.id)) list = [active];   // floating
+            entries = list.map(appInfo);
+        } else if (w) {
             wsId = w.workspace_id;
             let list = tape(wsId);
             if (!list.some(x => x.id === w.id)) list = [w];      // floating
@@ -212,7 +229,7 @@ Item {
     property string screenName: ""
     readonly property bool searching: Launcher.open && Launcher.output === screenName
 
-    visible: win !== null || searching || incomingModel.count > 0 || swap.running
+    visible: (focusedHere && win !== null) || searching || incomingModel.count > 0 || swap.running
     // Every cell carries a gap after it; the last one hangs past our edge.
     implicitWidth: searching ? searchPill.width : Math.max(0, incoming.implicitWidth - Theme.gap)
     implicitHeight: Theme.pillHeight
