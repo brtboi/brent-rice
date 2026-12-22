@@ -124,10 +124,12 @@ PanelWindow {
     Variants {
         id: tileRegions
         model: win.tiles
+        // Plain rectangles: niri rounds each tile's blur itself, smoothly
+        // (layer-rule region-corner-radius, our niri fork); a rounded
+        // Region would be a staircase of rectangles, jagged over white.
         Region {
             required property var modelData
             item: modelData.visible ? modelData : null
-            radius: modelData.radius
         }
     }
     BackgroundEffect.blurRegion: Region {

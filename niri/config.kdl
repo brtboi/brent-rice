@@ -305,11 +305,14 @@ layer-rule {
 }
 // The panel itself blurs only behind its tiles: white there is toned down
 // to about this, so the tiles' light text stays readable (dark backgrounds
-// are untouched). The pane between the tiles stays bright.
+// are untouched). The pane between the tiles stays bright. Each tile's blur
+// is rounded like the tile (`region-corner-radius`, our niri fork: smooth,
+// where the region's own rectangles would make a staircase).
 layer-rule {
     match namespace="^quickshell-cc$"
     background-effect {
         max-brightness 0.45
+        region-corner-radius 18
     }
 }
 // The launcher and control center: same blur, extra color.
