@@ -104,25 +104,70 @@ PanelWindow {
         }
     }
 
-    // niri's live blur behind the whole panel area (around and between the
-    // tiles too, untinted), reaching `feather` px past it. niri fades it in
-    // from that outer edge over a wider band (layer-rule `feather` in
-    // niri/config.kdl, our niri fork) that runs on into the pane: no blur at
-    // the outer edge, a little at the pane's edge, full only well inside.
-    // Off for the last bit of a close, which is a fade.
+    // Two blurs, so only the tiles' is toned down (niri's max-brightness,
+    // layer-rule quickshell-cc: light text stays readable over something
+    // bright) while the pane around and between them keeps the full,
+    // bright blur:
+    //  * this surface blurs just behind the tiles (each one's rounded
+    //    shape, clipped to the panel as it reveals and as pages slide);
+    //  * `backdrop` below it blurs the whole panel area, reaching `feather`
+    //    px past it. niri fades that in from its outer edge over a wider
+    //    band (layer-rule `feather` on quickshell-cc-backdrop, our niri
+    //    fork) that runs on into the pane.
+    // Both are off for the last bit of a close, which is a fade.
     readonly property int feather: 130
-    Item {
-        id: blurArea
-        x: panel.x - win.feather
-        y: panel.y - win.feather
-        width: panel.width + win.feather * 2
-        height: panel.height + win.feather * 2
+    readonly property bool blurOn: win.shown && win.progress > 0.1
+
+    property var tiles: []
+    function addTile(t) { tiles = tiles.concat([t]); }
+    function removeTile(t) { tiles = tiles.filter(x => x !== t); }
+    Variants {
+        id: tileRegions
+        model: win.tiles
+        Region {
+            required property var modelData
+            item: modelData.visible ? modelData : null
+            radius: modelData.radius
+        }
     }
     BackgroundEffect.blurRegion: Region {
-        item: win.shown && win.progress > 0.1 ? blurArea : null
+        item: win.blurOn ? panel : null
+        Region { intersection: Intersection.Intersect; regions: tileRegions.instances }
+        // Rebuilt every frame of a page slide (the tiles' own geometry
+        // doesn't change when their page moves): adds nothing itself.
+        Region { x: Math.round(mainSlot.x); width: 0; height: 0 }
         // Never empty: niri treats an empty blur region as the whole
         // surface and saturates the entire screen, so "off" is 1x1 px.
-        width: 1; height: 1
+        Region { width: 1; height: 1 }
+    }
+
+    PanelWindow {
+        id: backdrop
+        screen: win.targetScreen
+        anchors { top: true; right: true }
+        margins { top: Theme.barHeight }
+        implicitWidth: win.implicitWidth
+        implicitHeight: win.implicitHeight
+        mask: Region {}
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        // Under the panel (which is on Overlay), above windows.
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "quickshell-cc-backdrop"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        visible: true
+
+        Item {
+            id: blurArea
+            x: panel.x - win.feather
+            y: panel.y - win.feather
+            width: panel.width + win.feather * 2
+            height: panel.height + win.feather * 2
+        }
+        BackgroundEffect.blurRegion: Region {
+            item: win.blurOn ? blurArea : null
+            width: 1; height: 1
+        }
     }
 
     // Click outside the panel (below the bar) → close.
@@ -183,6 +228,7 @@ PanelWindow {
 
             Item {
                 id: host
+                readonly property var ccWin: win    // Tile registers here
                 width: panel.width
                 height: panel.margin * 2 + (win.page === "main" ? mainPage.implicitHeight
                       : (win.pageItem(win.page)?.implicitHeight ?? 0))

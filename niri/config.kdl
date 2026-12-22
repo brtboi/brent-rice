@@ -283,23 +283,30 @@ layer-rule {
     match namespace="^quickshell-background$"
     place-within-backdrop true
 }
-// The control center's blur fades in gradually instead of a hard edge
-// (`feather`, our niri fork): its blur region reaches 32 px past the pane
-// (ControlCenter.qml) and fades in over 110 px from there, so it's still
-// building up across the pane's edge. Corners: the pane's 26 + 32.
+// The control center is two blurs (ControlCenter.qml).
+// Its backdrop, behind the whole panel: fades in gradually instead of a
+// hard edge (`feather`, our niri fork): its blur region reaches past the
+// pane and fades in over 150 px from there, so it's still building up
+// across the pane's edge.
 layer-rule {
-    match namespace="^quickshell-cc$"
+    match namespace="^quickshell-cc-backdrop$"
     geometry-corner-radius 58
     background-effect {
         feather 150
-        // White behind the panel is toned down to about this, so its light
-        // text stays readable (dark backgrounds are untouched).
+    }
+}
+// The panel itself blurs only behind its tiles: white there is toned down
+// to about this, so the tiles' light text stays readable (dark backgrounds
+// are untouched). The pane between the tiles stays bright.
+layer-rule {
+    match namespace="^quickshell-cc$"
+    background-effect {
         max-brightness 0.45
     }
 }
 // The launcher and control center: same blur, extra color.
 layer-rule {
-    match namespace="^quickshell-(launcher|cc|keys|picker|quit)$"
+    match namespace="^quickshell-(launcher|cc|cc-backdrop|keys|picker|quit)$"
     background-effect {
         xray false
         saturation 1.8
