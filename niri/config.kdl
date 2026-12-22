@@ -82,7 +82,11 @@ layout {
 spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise.sh"  // quickshell bar, restarted if it crashes (~/.config/quickshell); waybar config kept as fallback
 spawn-sh-at-startup "~/.config/niri/scripts/niri-apps.py watch"  // for Super+Shift+T
 spawn-sh-at-startup "~/.config/niri/scripts/ws-sync.py"  // external monitor mirrors the laptop's workspaces
-spawn-at-startup "fcitx5" "-d" "--replace"  // input method: Ctrl+Space switches English / Pinyin (~/.config/fcitx5)
+// Session: reopens last session's apps on their workspaces (columns, widths,
+// workspace names, terminal folders), then keeps it saved as it changes.
+// ~/.local/state/niri-session/session.json; see the script.
+spawn-sh-at-startup "~/.config/niri/scripts/session.py login"
+spawn-at-startup "fcitx5" "-d" "--replace"  // input method: Super+` switches English / Pinyin (~/.config/fcitx5)
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 // Unlock the KDE wallet (the secret service: doppler, gh, Slack...) with the
 // login password. PAM starts ksecretd at login, but it waits for this
