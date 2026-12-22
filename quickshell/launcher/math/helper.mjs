@@ -371,13 +371,8 @@ async function unknownWord(qexpr) {
     return words.find((w, i) => !ok[i]) ?? null;
 }
 
-// A keyword typed alone: how to use it, not qalc's guess (prod = picorod).
-const HINTS = {
-    sum: "Sum: sum_(i=1)^10 i", prod: "Product: prod_(i=1)^5 i",
-    int: "Integral: int_0^1 x^2 dx", integrate: "Integral: int_0^1 x^2 dx",
-    lim: "Limit: lim(sin(x)/x, x, 0)", diff: "Derivative: d/dx x^2",
-    choose: "Binomial: 5 choose 3", ncr: "Binomial: 5 choose 3", npr: "Permutations: nPr(5, 3)",
-};
+// A keyword typed alone (prod = picorod to qalc): no answer yet.
+const KEYWORDS_ALONE = new Set(["sum", "prod", "int", "integrate", "lim", "diff", "choose", "ncr", "npr"]);
 
 // ---------- main loop ----------
 
@@ -397,8 +392,7 @@ rl.on("line", async line => {
     if (!expr) return console.log(JSON.stringify(reply));
 
     reply.inSvg = writeSvg(typeset(closed, tex, color), "in");
-    const hint = HINTS[plain.trim().toLowerCase()];
-    if (hint) { reply.error = hint; return console.log(JSON.stringify(reply)); }
+    if (KEYWORDS_ALONE.has(plain.trim().toLowerCase())) return console.log(JSON.stringify(reply));
     const qexpr = plainToQalc(plain);
     const [q, bad] = await Promise.all([qalc(qexpr), unknownWord(qexpr)]);
     if (req.id !== latest) return;    // a newer request is on its way
