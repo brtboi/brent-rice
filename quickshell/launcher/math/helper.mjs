@@ -90,10 +90,25 @@ function matrixToAscii(s) {
         .map(row => `[${row.trim().split(/\s*,\s*|\s+/).join(", ")}]`).join(", ") + "]");
 }
 
+// Binomials and permutations, however they're written: "5 choose 3",
+// nCr(5, 3), C(5, 3), binom(5, 3), 5C3 (and nPr / P(5, 3) / 5P3). `fmt` gets
+// (kind, n, k) with kind "C" or "P" and returns the replacement.
+const OPERAND = String.raw`(\d+(?:\.\d+)?|[a-zA-Z]\w*|\([^()]*\))`;
+function combinatorics(s, fmt) {
+    return s
+        .replace(new RegExp(`${OPERAND}\\s+choose\\s+${OPERAND}`, "g"), (_, n, k) => fmt("C", n, k))
+        .replace(/\b(?:nCr|ncr|C|binom|binomial|comb)\(([^(),]+),\s*([^()]+)\)/g, (_, n, k) => fmt("C", n.trim(), k.trim()))
+        .replace(/\b(?:nPr|npr|P|perm)\(([^(),]+),\s*([^()]+)\)/g, (_, n, k) => fmt("P", n.trim(), k.trim()))
+        .replace(/\b(\d+)\s*([CP])\s*(\d+)\b/g, (_, n, c, k) => fmt(c, n, k));
+}
+const unparen = v => v.replace(/^\((.*)\)$/, "$1");
+
 function typeset(src, tex, color) {
     if (!src.trim()) return null;
     if (tex) src = texKeywords(src);
-    else src = matrixToAscii(src).replace(/\s+(at|where)\s+/g, ' " $1 " ')    // words, not a*t
+    else src = combinatorics(matrixToAscii(src),                  // (5 over 3) / P(5, 3)
+                    (c, n, k) => c === "C" ? `((${unparen(n)}),(${unparen(k)}))` : `"P"(${unparen(n)}, ${unparen(k)})`)
+                  .replace(/\s+(at|where)\s+/g, ' " $1 " ')    // words, not a*t
                   .replace(/\bcbrt\(/g, "root(3)(")              // AsciiMath has no cbrt
                   .replace(/\bhbar\b/g, "ℏ")                      // not h with a bar over "ar"
                   .replace(/\broot\(([^(),]+),\s*([^()]+)\)/g, "root($2)($1)")   // qalc's root(x, n)
@@ -233,6 +248,11 @@ function plainToQalc(s) {
     s = s.replace(/×|·/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\boo\b/g, "infinity");
     // "15% of 80": qalc reads "of" as something else; it's 15% * 80.
     s = s.replace(/%\s*of\b/g, "% *");
+    // "2 kWh in J": convert, like "to" (qalc reads this "in" as inches). A
+    // trailing "5 in", or "5 in to cm", stays inches.
+    if (!/\sto\s/.test(s)) s = s.replace(/(\S)\s+in\s+(?=[A-Za-z$€£¥])/, "$1 to ");
+    // "5 choose 3" would be 5 * chain * byte * ...: qalc's comb / perm.
+    s = combinatorics(s, (c, n, k) => `${c === "C" ? "comb" : "perm"}(${n}, ${k})`);
 
     // "... at x = 2" (or "where"): evaluate there. qalc would read "at" as
     // attotonnes. For a derivative: diff(f, x, 1, 2); otherwise qalc's own
@@ -325,6 +345,40 @@ function qalc(expr) {
     });
 }
 
+// qalc reads a word it doesn't know as units run together: "prod" is a
+// picorod, "choose" chain*byte*byte*second*e. Each word of the expression
+// (not function names) is parsed alone once; one that came apart like that
+// makes the whole answer nonsense. Real compound units (kWh, Nm, mAh) come
+// apart too, but without spaces and with capitals.
+const wordOk = new Map();
+const PLAIN_WORDS = new Set(["to", "in", "where", "at", "or", "and", "mod", "undefined", "infinity"]);
+function checkWord(w) {
+    if (wordOk.has(w)) return wordOk.get(w);
+    const p = new Promise(resolve => {
+        execFile("qalc", ["-s", "unicode off", "-s", "upxrates 0", w],
+            { timeout: 3000, env: { ...process.env, LANG: "C.UTF-8" } }, (err, stdout) => {
+                const parsed = (stdout || "").trim().split("\n").pop().split(" = ")[0];
+                resolve(!(/ \* /.test(parsed) || (w === w.toLowerCase() && parsed.includes("*"))));
+            });
+    });
+    wordOk.set(w, p);
+    return p;
+}
+async function unknownWord(qexpr) {
+    const words = [...new Set((qexpr.replace(/"[^"]*"/g, "").match(/\b[A-Za-z_]{2,}\b(?!\s*\()/g) || [])
+        .filter(w => !PLAIN_WORDS.has(w) && !/^[xyz]+$/.test(w)))];
+    const ok = await Promise.all(words.map(checkWord));
+    return words.find((w, i) => !ok[i]) ?? null;
+}
+
+// A keyword typed alone: how to use it, not qalc's guess (prod = picorod).
+const HINTS = {
+    sum: "Sum: sum_(i=1)^10 i", prod: "Product: prod_(i=1)^5 i",
+    int: "Integral: int_0^1 x^2 dx", integrate: "Integral: int_0^1 x^2 dx",
+    lim: "Limit: lim(sin(x)/x, x, 0)", diff: "Derivative: d/dx x^2",
+    choose: "Binomial: 5 choose 3", ncr: "Binomial: 5 choose 3", npr: "Permutations: nPr(5, 3)",
+};
+
 // ---------- main loop ----------
 
 const rl = readline.createInterface({ input: process.stdin });
@@ -343,10 +397,16 @@ rl.on("line", async line => {
     if (!expr) return console.log(JSON.stringify(reply));
 
     reply.inSvg = writeSvg(typeset(closed, tex, color), "in");
-    const q = await qalc(plainToQalc(plain));
+    const hint = HINTS[plain.trim().toLowerCase()];
+    if (hint) { reply.error = hint; return console.log(JSON.stringify(reply)); }
+    const qexpr = plainToQalc(plain);
+    const [q, bad] = await Promise.all([qalc(qexpr), unknownWord(qexpr)]);
     if (req.id !== latest) return;    // a newer request is on its way
     Object.assign(reply, q);
-    if (q.ok) {
+    if (q.ok && bad) {
+        reply.ok = false;
+        reply.error = `Unknown word: ${bad}`;
+    } else if (q.ok) {
         // An answer that's just the question back (e.g. a bare unknown word) isn't one.
         if (q.result.replace(/\s/g, "") === expr.replace(/\s/g, "") && !/\d/.test(expr)) {
             reply.ok = false;
