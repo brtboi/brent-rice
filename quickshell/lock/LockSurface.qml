@@ -300,7 +300,7 @@ Item {
             spacing: 4
             MaterialIcon {
                 anchors.verticalCenter: parent.verticalCenter
-                icon: parent.dev?.state === UPowerDeviceState.Charging ? "battery_charging_full" : "battery_full"
+                icon: !UPower.onBattery ? "battery_charging_full" : "battery_full"   // the plug, not the slow battery state
                 fill: 1
                 size: 18
             }

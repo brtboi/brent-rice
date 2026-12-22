@@ -171,6 +171,11 @@ Pill {
             return p <= 1 ? p * 100 : p;
         }
         readonly property bool charging: dev?.state === UPowerDeviceState.Charging
+        // Plugged in: from the charger (AC), which the kernel reports the
+        // moment it's connected. The battery's own "charging" state comes
+        // from the firmware, which only refreshes it every so often (10+ s
+        // after plugging in on this laptop), so the icon follows the plug.
+        readonly property bool plugged: !UPower.onBattery
 
         visible: dev?.isLaptopBattery ?? false
         tip: {
@@ -178,15 +183,15 @@ Pill {
             const t = secs > 0 ? (secs >= 3600 ? Math.floor(secs / 3600) + " h " : "") + Math.round(secs % 3600 / 60) + " min" : "";
             return {
                 title: (mode ? mode.label : "Balanced") + " mode",
-                lines: [Math.round(pct) + "%" + (charging ? "  ·  charging" : "")
+                lines: [Math.round(pct) + "%" + (charging ? "  ·  charging" : plugged ? "  ·  plugged in" : "")
                         + (t ? (charging ? ", full in " : "  ·  ") + t + (charging ? "" : " left") : "")]
             };
         }
         label: showMode && mode ? mode.label : Math.round(pct) + "%"
-        tint: pct <= 15 && !charging ? Colors.error : Colors.surfaceText
+        tint: pct <= 15 && !plugged ? Colors.error : Colors.surfaceText
         icon: {
             if (showMode && mode) return mode.icon;
-            if (charging) {
+            if (plugged) {
                 const s = [20, 30, 50, 60, 80, 90].find(x => pct < x + 5);
                 return s ? "battery_charging_" + s : "battery_charging_full";
             }
