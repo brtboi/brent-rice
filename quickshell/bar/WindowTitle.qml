@@ -121,7 +121,10 @@ Item {
     // has stayed there for a bit; until then both bars show their own
     // monitor's active workspace, which is already right.
     readonly property string rawFocusOutput: Niri.workspaces.find(x => x.is_focused)?.output ?? ""
-    property string focusOutput: rawFocusOutput
+    // Not a binding (it would follow rawFocusOutput instantly): set once at
+    // startup, then only by the settle timer.
+    property string focusOutput: ""
+    Component.onCompleted: { focusOutput = rawFocusOutput; refresh(); }
     onRawFocusOutputChanged: {
         if (rawFocusOutput === focusOutput) { focusSettle.stop(); refresh(); }
         else focusSettle.restart();
@@ -135,14 +138,22 @@ Item {
 
     function refresh() {
         // The focused window, if it really is on this monitor.
-        const live = focusedHere && (!win || wsOutput(win.workspace_id) === screenName);
+        const rawNow = Niri.workspaces.find(x => x.is_focused)?.output ?? "";
+        const live = focusOutput === screenName && rawNow === screenName
+            && (!win || wsOutput(win.workspace_id) === screenName);
         const w = live ? win : null;
+        // Read niri's workspaces fresh here, not through the bindings above:
+        // when several events land at once, refresh() can run before those
+        // re-evaluate (ws-sync's focus bounce left focusedWsId pointing at
+        // the other monitor for a moment, which swapped this row there and
+        // back, cutting off the slide).
+        const own = Niri.workspaces.find(x => x.output === screenName && x.is_active) ?? null;
         let wsId, entries;
         let focus = w ? w.id : null;   // the wide pill
         if (!live) {
-            if (!ownWs) return;
-            wsId = ownWs.id;
-            focus = ownWs.active_window_id ?? null;
+            if (!own) return;
+            wsId = own.id;
+            focus = own.active_window_id ?? null;
             let list = tape(wsId);
             const active = focus !== null ? Niri.windows[focus] : null;
             if (active && !list.some(x => x.id === active.id)) list = [active];   // floating
@@ -161,7 +172,8 @@ Item {
             // may report the focus loss before the workspace switch, so give
             // it a moment before treating it as "this workspace emptied"
             // (the pills shrink away).
-            wsId = focusedWsId;
+            // Focus is on this monitor, so the focused workspace is ours.
+            wsId = own?.id ?? null;
             if (wsId === null) return;
             if (wsId === curWs) {
                 if (Niri.windowCount(wsId) === 0) emptied.restart();
@@ -220,7 +232,7 @@ Item {
     Timer {
         id: emptied
         interval: 60
-        onTriggered: if (!root.win && Niri.windowCount(root.focusedWsId) === 0) root.sync(incomingModel, [])
+        onTriggered: if (!root.win && Niri.windowCount(root.curWs) === 0) root.sync(incomingModel, [])
     }
 
     onWinChanged: refresh()
@@ -228,7 +240,6 @@ Item {
         target: Niri
         function onWindowsChanged() { root.refresh(); }
     }
-    Component.onCompleted: refresh()
 
     // Drops shrunk-away cells once their animation is over.
     Timer {
