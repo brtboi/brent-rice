@@ -292,8 +292,11 @@ layer-rule {
     geometry-corner-radius 58
     background-effect {
         feather 150
-        // White behind the panel is toned down to about this, so its light
-        // text stays readable (dark backgrounds are untouched).
+        // What's behind the panel is squeezed into this brightness range
+        // (our niri fork): white toned down so its light text stays
+        // readable, black lifted so it still reads as frosted glass over a
+        // dark wallpaper. Hues and colorfulness are kept.
+        min-brightness 0.25
         max-brightness 0.45
     }
 }
