@@ -111,16 +111,35 @@ Item {
     // Each bar shows its own monitor. While focus is on another monitor,
     // this one shows its active workspace, with that workspace's last
     // focused window as the wide pill.
-    readonly property bool focusedHere: Niri.workspaces.find(x => x.is_focused)?.output === screenName
+    //
+    // "Focused here" has to last a moment: when you switch workspace,
+    // ws-sync.py switches the other monitor too, which in niri means
+    // focusing that monitor for an instant and coming back. Taken at face
+    // value, the other bar would flash this monitor's windows (niri still
+    // reports the old focused window) and this one would rebuild its row
+    // mid-switch and lose the slide. So focus elsewhere only counts once it
+    // has stayed there for a bit; until then both bars show their own
+    // monitor's active workspace, which is already right.
+    readonly property string rawFocusOutput: Niri.workspaces.find(x => x.is_focused)?.output ?? ""
+    property string focusOutput: rawFocusOutput
+    onRawFocusOutputChanged: {
+        if (rawFocusOutput === focusOutput) { focusSettle.stop(); refresh(); }
+        else focusSettle.restart();
+    }
+    Timer { id: focusSettle; interval: 150; onTriggered: { root.focusOutput = root.rawFocusOutput; root.refresh(); } }
+    readonly property bool focusedHere: focusOutput === screenName && rawFocusOutput === screenName
     readonly property var ownWs: Niri.workspaces.find(x => x.output === screenName && x.is_active) ?? null
-    onFocusedHereChanged: refresh()
     onOwnWsChanged: refresh()
 
+    function wsOutput(id) { return Niri.workspaces.find(x => x.id === id)?.output ?? ""; }
+
     function refresh() {
-        const w = focusedHere ? win : null;
+        // The focused window, if it really is on this monitor.
+        const live = focusedHere && (!win || wsOutput(win.workspace_id) === screenName);
+        const w = live ? win : null;
         let wsId, entries;
         let focus = w ? w.id : null;   // the wide pill
-        if (!focusedHere) {
+        if (!live) {
             if (!ownWs) return;
             wsId = ownWs.id;
             focus = ownWs.active_window_id ?? null;
