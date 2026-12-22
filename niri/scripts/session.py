@@ -200,6 +200,36 @@ def desktop_exec(app):
     return None
 
 
+FIREFOX_APPS = {"org.mozilla.firefox", "firefox"}
+
+
+def firefox_resume_once():
+    """Have Firefox restore its last session at its next start, once.
+
+    Firefox starts on a fresh page when you closed it yourself (user.js);
+    this is for when it was still open at logout/shutdown. Set in prefs.js
+    (Firefox isn't running yet at login), and Firefox clears it after use."""
+    roots = [os.path.expanduser("~/.config/mozilla/firefox"), os.path.expanduser("~/.mozilla/firefox")]
+    for root in roots:
+        ini = os.path.join(root, "profiles.ini")
+        if not os.path.exists(ini):
+            continue
+        profile = None
+        with open(ini) as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("Default=") and "/" not in line[8:] and "." in line[8:]:
+                    profile = line[8:]      # [Install...] section: the profile in use
+                    break
+        if not profile:
+            continue
+        prefs = os.path.join(root, profile, "prefs.js")
+        if os.path.exists(prefs):
+            with open(prefs, "a") as f:
+                f.write('user_pref("browser.sessionstore.resume_session_once", true);\n')
+            return
+
+
 def launch_command(entry):
     app = entry["app"]
     cwd = entry.get("cwd")
@@ -246,6 +276,8 @@ def _restore(snap, saved):
             if e["app"] in launched:
                 continue
             launched.add(e["app"])
+        if e["app"] in FIREFOX_APPS:
+            firefox_resume_once()
         act("SpawnSh", command=launch_command(e))
 
     # Wait for the windows: until each saved one has a candidate (or 60 s),
