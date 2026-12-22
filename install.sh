@@ -43,6 +43,9 @@ for f in com.microsoft.VSCode.desktop com.slack.Slack.desktop; do
 done
 mkdir -p "$HOME/.var/app/com.discordapp.Discord/config"
 cp "$DIR/applications/discord-flags.conf" "$HOME/.var/app/com.discordapp.Discord/config/discord-flags.conf"
+# fcitx5 add-on: typing ( [ { " ' ` with text selected wraps it (needs
+# fcitx5-devel to build).
+command -v pkg-config >/dev/null && pkg-config --exists Fcitx5Core && "$DIR/fcitx5/wrapselection/build.sh"
 mkdir -p "$HOME/.local/share/icons/hicolor/scalable/apps"
 ln -sfn "$DIR/yazi/yazi-files.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/yazi-files.svg"
 

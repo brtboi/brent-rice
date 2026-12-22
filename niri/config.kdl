@@ -102,10 +102,14 @@ spawn-sh-at-startup "~/.config/quickshell/scripts/settings.py idle"  // swayidle
 // Make Qt/KDE apps use your KDE theme, colors, fonts and icons.
 environment {
     QT_QPA_PLATFORMTHEME "kde"
-    // Input method (fcitx5: Ctrl+Space = English <-> Pinyin; ~/.config/fcitx5).
+    // Input method (fcitx5: Super+` = English <-> Pinyin; ~/.config/fcitx5).
     // GTK apps use Wayland's text-input directly; Qt tries that first too.
     XMODIFIERS "@im=fcitx"
     QT_IM_MODULES "wayland;fcitx"
+    // fcitx5 also loads our own add-ons from here (fcitx5/wrapselection:
+    // typing ( or " with text selected wraps it). No $HOME in niri's
+    // environment block, hence the full path.
+    FCITX_ADDON_DIRS "/home/brtboi/.local/lib/fcitx5:/usr/lib64/fcitx5"
     // Extra fzf options for yazi's zoxide jump (z): Shift+Enter opens the
     // highlighted folder in VS Code and closes the list. (kitty sends
     // Shift+Enter in yazi as Alt+Enter, which fzf knows: see kitty.conf.)
