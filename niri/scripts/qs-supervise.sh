@@ -23,10 +23,29 @@ if pgrep -x qs >/dev/null; then
     pkill -9 -x qs 2>/dev/null
 fi
 
+# A GPU reset (e.g. another app hangs the Intel GPU) loses Quickshell's GL
+# context; Qt says it recovers, but the windows stay frozen on their last
+# frame. Watch its output for that and kill it, so the loop restarts it.
+# (Its exit status goes through a file: in a pipe, $? is the watcher's.)
+status=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/qs-status.XXXXXX")
+trap 'rm -f "$status"' EXIT
+trap 'exit 143' TERM INT
+watch_output() {
+    while IFS= read -r line; do
+        printf '%s\n' "$line" >&2
+        case $line in
+            *"Graphics device lost"*)
+                echo "qs-supervise: GPU context lost; restarting quickshell" >&2
+                pkill -KILL -x qs ;;
+        esac
+    done
+}
+
 recent=""
 while :; do
-    qs "$@"
-    s=$?
+    { qs "$@"; echo $? > "$status"; } 2>&1 | watch_output
+    s=$(cat "$status" 2>/dev/null)
+    s=${s:-1}
     case $s in
         0|130|143) exit "$s" ;;   # clean exit, SIGINT, SIGTERM
     esac
