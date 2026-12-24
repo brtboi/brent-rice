@@ -14,14 +14,15 @@ Rectangle {
     radius: 18
     color: Qt.alpha(Colors.surfaceText, 0.08)
 
-    // The launcher search pill's liquid-glass light: sheen + rim.
-    RimLight {}
+    // The launcher search pill's liquid-glass light: sheen + rim. Only in
+    // the control center; the Settings app reuses these pages as plain cards.
+    RimLight { visible: tile.ccWin !== null }
 
     property var ccWin: null
     Component.onCompleted: {
         let p = parent;
         while (p && p.ccWin === undefined) p = p.parent;
-        if (p) { ccWin = p.ccWin; ccWin.addTile(tile); }
+        if (p && p.ccWin) { ccWin = p.ccWin; ccWin.addTile(tile); }
     }
     Component.onDestruction: if (ccWin) ccWin.removeTile(tile)
 }

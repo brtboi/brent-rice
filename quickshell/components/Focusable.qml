@@ -11,6 +11,9 @@ Item {
     readonly property bool ccFocusable: true
     property bool ccDefault: false            // focused first when its page opens
     property real radius: height / 2
+    // How far the focus ring sits outside the item; 0 draws it on the
+    // item's edge (rows in a clipped scroll list, where outside is cut off).
+    property real ringOutset: 3
     property bool hoverLayer: true            // draw an MD state layer on hover/press
     property color layerColor: Colors.surfaceText
     readonly property bool hovered: mouse.containsMouse
@@ -50,8 +53,8 @@ Item {
     Rectangle {
         z: 100
         anchors.fill: parent
-        anchors.margins: -3
-        radius: f.radius + 3
+        anchors.margins: -f.ringOutset
+        radius: f.radius + f.ringOutset
         color: "transparent"
         border.width: 2
         border.color: Colors.primary

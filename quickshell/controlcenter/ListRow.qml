@@ -32,6 +32,7 @@ Focusable {
 
     implicitHeight: subtitle ? 48 : 40
     radius: 12
+    ringOutset: 0       // ScrollList clips, so the ring goes inside
 
     // Keep keyboard-focused rows scrolled into view.
     onActiveFocusChanged: if (activeFocus) ensureVisible()
