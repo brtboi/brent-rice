@@ -38,5 +38,9 @@ ShellRoot {
         active: Settings.open
         SettingsWindow {}
     }
+    LazyLoader {
+        active: Settings.open && Settings.section === "glass" && Materials.preview
+        GlassPreview {}
+    }
     Lock {}
 }

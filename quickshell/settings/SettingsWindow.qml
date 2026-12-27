@@ -156,7 +156,7 @@ FloatingWindow {
             width: Math.min(680, flick.width - 64)
             sourceComponent: ({
                 network: networkPage, bluetooth: bluetoothPage, sound: soundPage, display: displayPage,
-                wallpaper: wallpaperPage, input: inputPage, keyboard: keyboardPage, power: powerPage,
+                wallpaper: wallpaperPage, glass: glassPage, input: inputPage, keyboard: keyboardPage, power: powerPage,
                 apps: appsPage, fonts: fontsPage, about: aboutPage
             })[Settings.section] ?? aboutPage
             onSourceComponentChanged: flick.contentY = 0
@@ -241,6 +241,108 @@ FloatingWindow {
                 subtitle: "~/Pictures/Wallpapers"
                 button: "Open"
                 onClicked: Ui.launch(["xdg-open", Quickshell.env("HOME") + "/Pictures/Wallpapers"])
+            }
+        }
+    }
+
+    Component {
+        id: glassPage
+        ColumnLayout {
+            id: gp
+            spacing: 14
+            // Which material the sliders edit.
+            property string editing: "light"
+            readonly property var m: Materials.of(editing)
+            Header { title: "Glass" }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                secondary: true
+                text: "Every blurred surface uses one of two glass materials. Light is bright and colorful, like the launcher's search bar; dark is calmer and easier to read over anything, like its results. Changes show up live."
+            }
+            SwitchRow {
+                title: "Preview"
+                subtitle: "A light and a dark card at the bottom of the screen, over what's really there"
+                checked: Materials.preview
+                onToggled: Materials.preview = !Materials.preview
+            }
+            Row {
+                spacing: 8
+                Chip { icon: "light_mode"; text: "Light glass"; selected: gp.editing === "light"; onClicked: gp.editing = "light" }
+                Chip { icon: "dark_mode"; text: "Dark glass"; selected: gp.editing === "dark"; onClicked: gp.editing = "dark" }
+            }
+
+            Group { title: "Blur" }
+            MatSliderRow { mat: gp.editing; key: "radius"; title: "Blur radius"; from: 4; to: 80; decimals: 0; suffix: " px" }
+            MatSliderRow { mat: gp.editing; key: "saturation"; title: "Color boost"; subtitleNote: "1× = as is"; from: 0.5; to: 2.5; decimals: 2; suffix: "×" }
+            MatSliderRow { mat: gp.editing; key: "maxBrightness"; title: "Brightness cap"; subtitleNote: "tones down bright backgrounds, so text stays readable"
+                           from: 0.2; to: 1; percent: true; offAt: 1 }
+            MatSliderRow { mat: gp.editing; key: "minBrightness"; title: "Brightness floor"; subtitleNote: "lifts dark backgrounds"
+                           from: 0; to: 0.6; percent: true; offAt: 0 }
+            MatSliderRow { mat: gp.editing; key: "noise"; title: "Grain"; subtitleNote: "a little hides banding"; from: 0; to: 0.1; decimals: 3; offAt: 0 }
+
+            Group { title: "Tint" }
+            Card {
+                title: "Tint color"
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: Materials.tints
+                        Chip {
+                            required property var modelData
+                            text: modelData[1]
+                            selected: gp.m.tint === modelData[0]
+                            onClicked: Materials.set(gp.editing, "tint", modelData[0])
+                        }
+                    }
+                }
+            }
+            MatSliderRow { mat: gp.editing; key: "tintOpacity"; title: "Tint strength"; from: 0; to: 1; percent: true; offAt: 0 }
+            MatSliderRow { mat: gp.editing; key: "outline"; title: "Outline"; from: 0; to: 1; percent: true; offAt: 0 }
+
+            Group { title: "Rim light" }
+            MatSliderRow { mat: gp.editing; key: "rimWidth"; title: "Rim width"; from: 0; to: 3; decimals: 1; suffix: " px"; offAt: 0 }
+            MatSliderRow { mat: gp.editing; key: "rimTop"; title: "Top edge"; from: 0; to: 1; percent: true }
+            MatSliderRow { mat: gp.editing; key: "rimBottom"; title: "Bottom edge"; from: 0; to: 1; percent: true }
+            MatSliderRow { mat: gp.editing; key: "sheen"; title: "Sheen"; subtitleNote: "a white wash down from the top"; from: 0; to: 0.4; percent: true; offAt: 0 }
+            ButtonRow {
+                title: "Reset " + (gp.editing === "light" ? "light" : "dark") + " glass"
+                subtitle: "Back to the built-in values"
+                button: "Reset"
+                onClicked: Materials.reset(gp.editing)
+            }
+
+            Group { title: "Used by" }
+            Repeater {
+                model: Materials.surfaceNames
+                Card {
+                    required property var modelData
+                    title: modelData[1]
+                    Row {
+                        spacing: 6
+                        Chip { text: "Light"; selected: Materials.surfaces[modelData[0]] === "light"; onClicked: Materials.setSurface(modelData[0], "light") }
+                        Chip { text: "Dark"; selected: Materials.surfaces[modelData[0]] === "dark"; onClicked: Materials.setSurface(modelData[0], "dark") }
+                    }
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                secondary: true
+                text: "Apps draw their own background, so the terminal, Firefox and this window only take the blur half of their material (radius, color boost, brightness, grain)."
+            }
+
+            Group { title: "Terminal" }
+            Card {
+                title: "Terminal opacity"
+                subtitle: Math.round(Materials.terminalOpacity * 100) + "%"
+                Slider {
+                    width: 260
+                    icon: "terminal"
+                    step: 0.02
+                    value: (Materials.terminalOpacity - 0.3) / 0.7
+                    onMoved: v => Materials.set("", "terminalOpacity", Math.round((0.3 + v * 0.7) * 100) / 100)
+                }
             }
         }
     }
@@ -535,6 +637,34 @@ FloatingWindow {
         }
     }
 
+    // A slider for one value of a glass material (Settings > Glass).
+    component MatSliderRow: Card {
+        id: ms
+        property string mat
+        property string key
+        property real from: 0
+        property real to: 1
+        property int decimals: 1
+        property string suffix: ""
+        property bool percent: false
+        property real offAt: NaN           // this value reads "Off"
+        property string subtitleNote: ""
+        readonly property real val: Materials.of(mat)[key] ?? from
+        readonly property string valText: val === offAt ? "Off"
+            : percent ? Math.round(val * 100) + "%" : val.toFixed(decimals) + suffix
+        subtitle: subtitleNote ? valText + " · " + subtitleNote : valText
+        Slider {
+            width: 260
+            icon: "tune"
+            step: 0.02
+            value: (ms.val - ms.from) / (ms.to - ms.from)
+            onMoved: v => {
+                const x = ms.from + v * (ms.to - ms.from);
+                const k = ms.percent ? 100 : Math.pow(10, ms.decimals);
+                Materials.set(ms.mat, ms.key, ms.decimals === 0 && !ms.percent ? Math.round(x) : Math.round(x * k) / k);
+            }
+        }
+    }
     component ButtonRow: Card {
         id: br
         property string button
@@ -730,7 +860,7 @@ FloatingWindow {
             id: chRow
             anchors.centerIn: parent
             spacing: 8
-            MaterialIcon { anchors.verticalCenter: parent.verticalCenter; icon: ch.icon; size: 18; fill: ch.selected ? 1 : 0
+            MaterialIcon { anchors.verticalCenter: parent.verticalCenter; visible: ch.icon !== ""; icon: ch.icon; size: 18; fill: ch.selected ? 1 : 0
                            color: ch.selected ? Colors.secondaryContainerText : Colors.fixed.surfaceVariantText }
             Label { anchors.verticalCenter: parent.verticalCenter; text: ch.text; font.pixelSize: 13
                     color: ch.selected ? Colors.secondaryContainerText : Colors.fixed.surfaceText }
