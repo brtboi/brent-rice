@@ -14,6 +14,14 @@ Focusable {
     property real value: 0          // 0..1
     property real step: 0.05
     property bool muted: false
+    // Scroll adjusts it in the control center only; elsewhere (the Settings
+    // app, a scrolling page) the wheel scrolls the page instead.
+    property bool wheelAdjusts: false
+    Component.onCompleted: {
+        let p = parent;
+        while (p && p.ccWin === undefined) p = p.parent;
+        wheelAdjusts = !!(p && p.ccWin);
+    }
     signal moved(real value)
     signal iconClicked()
 
@@ -63,7 +71,10 @@ Focusable {
         cursorShape: Qt.PointingHandCursor
         onPressed: m => { root.forceActiveFocus(); root.setFromX(m.x); }
         onPositionChanged: m => { if (pressed) root.setFromX(m.x); }
-        onWheel: w => root.moved(Math.max(0, Math.min(1, root.value + (w.angleDelta.y > 0 ? root.step : -root.step))))
+        onWheel: w => {
+            if (!root.wheelAdjusts) { w.accepted = false; return; }
+            root.moved(Math.max(0, Math.min(1, root.value + (w.angleDelta.y > 0 ? root.step : -root.step))));
+        }
     }
 
     // Icon hit area (above the drag area).
