@@ -149,11 +149,7 @@ SURFACES = {
     "terminal": ("window", ['app-id="^kitty$"', 'app-id="^yazi$"']),
     "settings": ("window", ['app-id=r#"^org\\.quickshell$"# title="^Settings$"']),
     "firefox": ("window", ['app-id=r#"firefox$"#']),
-    # Settings > Glass's preview cards: always their own material.
-    "preview-light": ("layer", ['namespace="^quickshell-preview-light$"']),
-    "preview-dark": ("layer", ['namespace="^quickshell-preview-dark$"']),
 }
-FIXED_SURFACES = {"preview-light": "light", "preview-dark": "dark"}
 
 
 def blur_strength(radius):
@@ -205,7 +201,7 @@ def material_rules(mats, surfaces, strength=True):
 
 
 def write_materials(mats):
-    surfaces = {**SURFACE_DEFAULTS, **mats.get("surfaces", {}), **FIXED_SURFACES}
+    surfaces = {**SURFACE_DEFAULTS, **mats.get("surfaces", {})}
     text = material_rules(mats, surfaces, strength=fork_has_blur_strength())
     if not MATERIALS_KDL.exists() or MATERIALS_KDL.read_text() != text:
         tmp = MATERIALS_KDL.with_name(".materials.kdl.tmp")

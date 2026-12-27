@@ -315,16 +315,15 @@ layer-rule {
         region-corner-radius 18
     }
 }
-// The launcher's results card (its own surface: LauncherPanel.qml), and
-// Settings > Glass's preview cards.
+// The launcher's results card (its own surface: LauncherPanel.qml).
 layer-rule {
-    match namespace="^quickshell-(launcher-results|preview-light|preview-dark)$"
+    match namespace="^quickshell-launcher-results$"
     background-effect {
         region-corner-radius 22
     }
 }
 layer-rule {
-    match namespace="^quickshell-(launcher|launcher-results|cc|cc-backdrop|keys|picker|quit|preview-light|preview-dark)$"
+    match namespace="^quickshell-(launcher|launcher-results|cc|cc-backdrop|keys|picker|quit)$"
     background-effect {
         xray false
     }

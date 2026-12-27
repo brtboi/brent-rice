@@ -80,7 +80,16 @@ under the launcher, like the control center's backdrop. Apps (kitty,
 Firefox, Settings) only take the blur half; kitty's opacity is a Glass page
 slider (`~/.config/kitty/material.conf`, reloaded with SIGUSR1). New glass:
 add the surface to `SURFACES` (settings.py), `defaults.surfaces` and
-`surfaceNames` (Materials.qml), and use `Glass { surface: ... }`.
+`surfaceNames` (Materials.qml), and use `Glass { surface: ... }` (it
+honours the per-surface rim switch, `Materials.rimOn`).
+
+The Glass page previews both materials inside its own window
+(`settings/GlassStage.qml`) over test backgrounds. niri can't blur inside
+our own surface, so the preview redoes niri's pipeline: its dual Kawase
+blur (`shaders/kawase_*.frag.in`, same passes/offsets in physical pixels,
+`KawaseStep.qml`) and its post-blur color math (`shaders/material.frag.in`).
+Those shaders mirror the fork's `blur_*.frag` / `postprocess.frag`: change
+them together.
 
 The blur is requested by the panel's own window with
 `BackgroundEffect.blurRegion` (Quickshell 0.3+, the ext-background-effect
@@ -334,7 +343,9 @@ to a generated ~/.config/niri/settings.kdl included last in config.kdl
 swayidle (`settings.py idle` at startup); default apps use xdg-mime; fonts
 write gsettings, GTK settings.ini and kdeglobals. "Save display layout"
 rewrites config.kdl's output blocks and puts the old file back if
-`niri validate` fails. Changes apply on click, no Apply button.
+`niri validate` fails. Changes apply on click, no Apply button. Sliders there don't react to the
+scroll wheel (it scrolls the page); only the control center's do
+(`Slider.wheelAdjusts`, found from a `ccWin` ancestor).
 
 ## Notifications
 

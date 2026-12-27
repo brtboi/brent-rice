@@ -1,0 +1,28 @@
+#version 440
+// Settings > Glass preview: niri's dual Kawase blur, upsample step (niri
+// fork, src/render_helpers/shaders/blur_up.frag: keep in step).
+// halfPixel = half a pixel of the source.
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    vec2 halfPixel;
+    float offset;
+};
+layout(binding = 1) uniform sampler2D source;
+
+void main() {
+    vec2 o = halfPixel * offset;
+    vec2 v = qt_TexCoord0;
+    vec4 sum = vec4(0.0);
+    sum += texture(source, v + vec2(-o.x * 2.0, 0.0));
+    sum += texture(source, v + vec2( o.x * 2.0, 0.0));
+    sum += texture(source, v + vec2(0.0, -o.y * 2.0));
+    sum += texture(source, v + vec2(0.0,  o.y * 2.0));
+    sum += texture(source, v + vec2(-o.x,  o.y)) * 2.0;
+    sum += texture(source, v + vec2( o.x,  o.y)) * 2.0;
+    sum += texture(source, v + vec2(-o.x, -o.y)) * 2.0;
+    sum += texture(source, v + vec2( o.x, -o.y)) * 2.0;
+    fragColor = sum / 12.0 * qt_Opacity;
+}

@@ -258,13 +258,24 @@ FloatingWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 secondary: true
-                text: "Every blurred surface uses one of two glass materials. Light is bright and colorful, like the launcher's search bar; dark is calmer and easier to read over anything, like its results. Changes show up live."
+                text: "Every blurred surface uses one of two glass materials. Light is bright and colorful, like the launcher's search bar; dark is calmer and easier to read over anything, like its results. Changes show up live everywhere; the preview below redoes the blur inside this window, so it's close but not pixel-exact."
             }
-            SwitchRow {
-                title: "Preview"
-                subtitle: "A light and a dark card at the bottom of the screen, over what's really there"
-                checked: Materials.preview
-                onToggled: Materials.preview = !Materials.preview
+            // Preview: both materials over a test background (drag the cards).
+            Row {
+                spacing: 6
+                Repeater {
+                    model: stagePreview.backgrounds
+                    Chip {
+                        required property var modelData
+                        text: modelData[1]
+                        selected: stagePreview.background === modelData[0]
+                        onClicked: stagePreview.background = modelData[0]
+                    }
+                }
+            }
+            GlassStage {
+                id: stagePreview
+                Layout.fillWidth: true
             }
             Row {
                 spacing: 8
@@ -320,6 +331,15 @@ FloatingWindow {
                     title: modelData[1]
                     Row {
                         spacing: 6
+                        // Rim light on this surface (its material's rim, if it has one).
+                        Chip {
+                            visible: modelData[2]
+                            icon: "rounded_corner"
+                            text: "Rim"
+                            selected: Materials.rimOn(modelData[0])
+                            onClicked: Materials.setRim(modelData[0], !Materials.rimOn(modelData[0]))
+                        }
+                        Item { width: 10; height: 1; visible: modelData[2] }
                         Chip { text: "Light"; selected: Materials.surfaces[modelData[0]] === "light"; onClicked: Materials.setSurface(modelData[0], "light") }
                         Chip { text: "Dark"; selected: Materials.surfaces[modelData[0]] === "dark"; onClicked: Materials.setSurface(modelData[0], "dark") }
                     }
