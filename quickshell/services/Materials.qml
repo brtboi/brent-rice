@@ -40,27 +40,33 @@ Singleton {
         terminalOpacity: 0.86,
     })
 
-    // What each surface is, for the Settings page (same keys as settings.py).
+    // What each surface is, for the Settings page (same keys as settings.py),
+    // and whether it has a shape of the shell's own to draw a rim on (apps
+    // and the control center's feathered backdrop don't).
     readonly property var surfaceNames: [
-        ["launcher", "Launcher search bar"],
-        ["results", "Launcher results"],
-        ["cc", "Control center backdrop"],
-        ["tiles", "Control center tiles"],
-        ["popouts", "Bar popouts"],
-        ["notifs", "Notifications"],
-        ["overlays", "Shortcuts, picker, force quit"],
-        ["terminal", "Terminal"],
-        ["settings", "Settings app"],
-        ["firefox", "Firefox"],
+        ["launcher", "Launcher search bar", true],
+        ["results", "Launcher results", true],
+        ["cc", "Control center backdrop", false],
+        ["tiles", "Control center tiles", true],
+        ["popouts", "Bar popouts", true],
+        ["notifs", "Notifications", true],
+        ["overlays", "Shortcuts, picker, force quit", true],
+        ["terminal", "Terminal", false],
+        ["settings", "Settings app", false],
+        ["firefox", "Firefox", false],
     ]
     readonly property var tints: [["grey", "Grey"], ["black", "Black"], ["white", "White"], ["accent", "Accent"]]
 
     property var saved: ({})        // settings.json's "materials"
-    property bool preview: true     // Settings > Glass: show the preview cards
     readonly property var light: Object.assign({}, defaults.light, saved.light ?? {})
     readonly property var dark: Object.assign({}, defaults.dark, saved.dark ?? {})
     readonly property var surfaces: Object.assign({}, defaults.surfaces, saved.surfaces ?? {})
     readonly property real terminalOpacity: saved.terminalOpacity ?? defaults.terminalOpacity
+
+    // Rim light per surface, on top of its material's rim (on by default;
+    // still needs the material's rim width > 0).
+    readonly property var rims: saved.rims ?? {}
+    function rimOn(surface) { return rims[surface] !== false; }
 
     function of(name) { return name === "light" ? light : dark; }
     // The recipe a surface uses (`surface` = a key of `surfaces`).
@@ -90,6 +96,9 @@ Singleton {
     }
     function setSurface(surface, mat) {
         set("", "surfaces", Object.assign({}, saved.surfaces ?? {}, { [surface]: mat }));
+    }
+    function setRim(surface, on) {
+        set("", "rims", Object.assign({}, saved.rims ?? {}, { [surface]: on }));
     }
     function reset(mat) {
         const s = JSON.parse(JSON.stringify(saved));

@@ -24,7 +24,7 @@ Rectangle {
     border.color: Qt.alpha(Colors.outlineVariant, material.outline)
 
     RimLight {
-        visible: glass.rim && glass.material.rimWidth > 0
+        visible: glass.rim && glass.material.rimWidth > 0 && (glass.materialName !== "" || Materials.rimOn(glass.surface))
         material: glass.material
     }
 }

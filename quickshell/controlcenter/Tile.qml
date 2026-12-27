@@ -18,7 +18,7 @@ Rectangle {
     border.width: glass && material.outline > 0 ? 1 : 0
     border.color: Qt.alpha(Colors.outlineVariant, material.outline)
 
-    RimLight { visible: tile.glass && tile.material.rimWidth > 0; material: tile.material }
+    RimLight { visible: tile.glass && tile.material.rimWidth > 0 && Materials.rimOn("tiles"); material: tile.material }
 
     property var ccWin: null
     Component.onCompleted: {

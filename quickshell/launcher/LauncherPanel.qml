@@ -216,7 +216,7 @@ PanelWindow {
             }
 
             // Liquid-glass light: sheen + rim (components/RimLight.qml).
-            RimLight { radius: win.pillRadius; material: pillGlass.material; visible: material.rimWidth > 0 }
+            RimLight { radius: win.pillRadius; material: pillGlass.material; visible: material.rimWidth > 0 && Materials.rimOn("launcher") }
 
             // Mode: a search glyph for apps, an icon chip for files / web.
             Item {

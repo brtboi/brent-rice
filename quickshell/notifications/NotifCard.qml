@@ -36,7 +36,7 @@ Item {
         color: Qt.alpha(Materials.tintColor(material), material.tintOpacity)
         border.width: root.critical || material.outline > 0 ? 1 : 0
         border.color: root.critical ? Qt.alpha(Colors.error, 0.7) : Qt.alpha(Colors.outlineVariant, material.outline)
-        RimLight { visible: parent.material.rimWidth > 0; material: parent.material }
+        RimLight { visible: parent.material.rimWidth > 0 && Materials.rimOn("notifs"); material: parent.material }
     }
     // Hover state layer.
     Rectangle {
