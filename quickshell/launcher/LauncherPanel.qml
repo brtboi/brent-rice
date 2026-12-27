@@ -15,7 +15,9 @@ import "../services"
 // motion in QML. Blur is niri's, live the whole time, even while animating:
 // the surface asks niri to blur just the pill and card areas
 // (BackgroundEffect, ext-background-effect), and those areas follow the
-// animation. Saturation / non-xray: layer-rule "quickshell-launcher".
+// animation. The pill and the results card are separate surfaces
+// (quickshell-launcher, quickshell-launcher-results), each with its own
+// glass material (Settings > Glass).
 //
 // Keys: type to search; "/" first = files, "?" first = web, "=" first =
 // math (Enter / click copies the answer) (Backspace on
@@ -133,10 +135,41 @@ PanelWindow {
     }
     BackgroundEffect.blurRegion: Region {
         Region { item: win.blurOn ? pillArea : null; radius: win.pillRadius }
-        Region { item: win.blurOn && card.height > 0 ? cardArea : null; radius: 22 }
         // Never empty: niri treats an empty blur region as the whole
         // surface and saturates the entire screen, so keep 1x1 px.
         Region { width: 1; height: 1 }
+    }
+
+    // The results card's blur is its own surface, so it can be a different
+    // glass material from the pill (niri's blur settings are per surface).
+    // Under the launcher (Top layer; on Overlay it would blur the card's
+    // own text), click-through, same size; just a blur region.
+    PanelWindow {
+        id: resultsBlur
+        screen: win.targetScreen
+        anchors { top: true; left: true }
+        implicitWidth: win.implicitWidth
+        implicitHeight: win.implicitHeight
+        mask: Region {}
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "quickshell-launcher-results"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        visible: true
+
+        Item {
+            id: cardBlurArea
+            x: cardArea.x
+            y: cardArea.y
+            width: cardArea.width
+            height: cardArea.height
+        }
+        // A plain rectangle: niri rounds it (layer-rule region-corner-radius).
+        BackgroundEffect.blurRegion: Region {
+            item: win.blurOn && card.height > 0 ? cardBlurArea : null
+            width: 1; height: 1
+        }
     }
 
     Item {
@@ -160,14 +193,13 @@ PanelWindow {
             width: parent.width
             height: win.pillHeight
 
+            // Its glass material: the "launcher" surface (Settings > Glass).
             Glass {
                 id: pillGlass
-                tint: Colors.fixed.glassTint
-                border.color: Qt.alpha(Colors.fixed.outlineVariant, Theme.glassOutline)
+                surface: "launcher"
                 anchors.fill: parent
                 radius: win.pillRadius
-                tintOpacity: 0
-                border.width: 0
+                rim: false      // drawn above the film, below
             }
 
 
@@ -184,7 +216,7 @@ PanelWindow {
             }
 
             // Liquid-glass light: sheen + rim (components/RimLight.qml).
-            RimLight { radius: win.pillRadius }
+            RimLight { radius: win.pillRadius; material: pillGlass.material; visible: material.rimWidth > 0 }
 
             // Mode: a search glyph for apps, an icon chip for files / web.
             Item {
@@ -359,8 +391,7 @@ PanelWindow {
 
             Glass {
                 id: cardGlass
-                tint: Colors.fixed.glassTint
-                border.color: Qt.alpha(Colors.fixed.outlineVariant, Theme.glassOutline)
+                surface: "results"
                 width: parent.width
                 height: parent.height
                 radius: 22
