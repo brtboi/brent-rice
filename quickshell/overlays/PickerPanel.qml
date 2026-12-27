@@ -218,7 +218,7 @@ PanelWindow {
             }
         }
 
-        Glass { anchors.fill: parent; radius: 22 }
+        Glass { anchors.fill: parent; radius: 22; surface: "overlays" }
 
         // ---------- tabs (drag the panel by the empty strip beside them) ----------
         Row {

@@ -178,7 +178,7 @@ PanelWindow {
 
         MouseArea { anchors.fill: parent }   // swallow clicks inside
 
-        Glass { anchors.fill: parent; radius: 26; tintOpacity: 0.88 }
+        Glass { anchors.fill: parent; radius: 26; surface: "overlays" }
 
         Column {
             id: col

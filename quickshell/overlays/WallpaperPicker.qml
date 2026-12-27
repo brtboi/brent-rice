@@ -410,7 +410,7 @@ PanelWindow {
             saturation: 0.4
             maskEnabled: true; maskSource: editShape
         }
-        Glass { anchors.fill: parent; radius: 26; tintOpacity: 0.55; tint: pal.glassTint }
+        Glass { anchors.fill: parent; radius: 26; tintOpacity: 0.55; tint: pal.glassTint; rim: false }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true; onPressed: keys.forceActiveFocus() }
 
         Column {
@@ -599,7 +599,7 @@ PanelWindow {
             maskEnabled: true
             maskSource: shape
         }
-        Glass { anchors.fill: parent; radius: 26; tintOpacity: 0.55; tint: pal.glassTint }
+        Glass { anchors.fill: parent; radius: 26; tintOpacity: 0.55; tint: pal.glassTint; rim: false }
 
         // Clicks on the card don't reach the crop area.
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true }

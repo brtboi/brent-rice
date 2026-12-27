@@ -4,3 +4,5 @@ __pycache__/
 # Settings app state (machine-local)
 niri/settings.json
 niri/settings.kdl
+niri/materials.kdl
+kitty/material.conf

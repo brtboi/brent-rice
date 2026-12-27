@@ -55,10 +55,32 @@ jitter.
 | Icon badge circle | 30 px, glyph 17 |
 | Gaps | `Theme.gap` 6 between pills, 8 between tiles |
 
-**Glass.** Panels, popouts and the launcher have niri's live background
-blur behind a faint tint and an outline (`components/Glass.qml`, tuned in
-`services/Theme.qml`: `glassTint` / `glassOpacity`, `glassOutline`,
-`glassTileOpacity` for cards/buttons inside panels).
+**Glass.** Every blurred surface uses one of two **glass materials**,
+`light` (bright, colorful: the launcher's search bar, the control center's
+backdrop) and `dark` (calmer, readable over anything: the launcher's
+results, control center tiles, popouts, notifications, overlays, the
+terminal). They're defined once in `services/Materials.qml` and edited live
+in Settings > Glass, which also picks the material per surface. A material
+has two halves:
+
+- **Blur (niri):** radius, color boost (saturation), brightness cap/floor,
+  grain. `scripts/settings.py` writes them to `~/.config/niri/materials.kdl`
+  as one layer/window rule per surface (`SURFACES` there: namespace or
+  app-id), included after config.kdl's own rules; niri reloads it live.
+  Radius needs our fork's per-rule `blur-passes`/`blur-offset` (v26.04-13+);
+  on an older niri it's left out and the global `blur {}` applies.
+- **Look (QML):** tint color + strength, outline, rim light (width, top and
+  bottom edge brightness, sheen). `components/Glass.qml` (`surface:` or
+  `materialName:`) and `RimLight.qml` (`material:`) read them.
+
+A surface whose blur should differ from its neighbor's needs its own layer
+surface, since niri's settings are per surface: the launcher's results
+card is a separate click-through `quickshell-launcher-results` surface
+under the launcher, like the control center's backdrop. Apps (kitty,
+Firefox, Settings) only take the blur half; kitty's opacity is a Glass page
+slider (`~/.config/kitty/material.conf`, reloaded with SIGUSR1). New glass:
+add the surface to `SURFACES` (settings.py), `defaults.surfaces` and
+`surfaceNames` (Materials.qml), and use `Glass { surface: ... }`.
 
 The blur is requested by the panel's own window with
 `BackgroundEffect.blurRegion` (Quickshell 0.3+, the ext-background-effect
@@ -76,8 +98,8 @@ height changes and slides with no snapshot and no surface resizing.
   the effect (saturation) to the whole surface, which for our full-screen
   surfaces flashes the entire screen.
 - Each surface namespace needs a niri layer-rule with `xray false` (blur
-  what's behind, not just the wallpaper) and optionally `saturation`. Blur
-  strength (`passes`/`offset`) is global, in `blur {}`.
+  what's behind, not just the wallpaper); everything else about its blur
+  comes from its material (above).
 
 **Brightness film** (`components/BrightnessFilm.qml`, used on the launcher
 pill). On open it snapshots the screen behind the pill, counts the share of
@@ -87,7 +109,8 @@ purpose: niri's blur under it stays live, and a per-pixel film that chased
 moving content lagged visibly behind it. Keep the ScreencopyView's
 `captureSource` constant (toggling it crashes Qt Wayland).
 
-Cards inside glass panels are `controlcenter/Tile.qml`. Avoid nesting cards
+Cards inside glass panels are `controlcenter/Tile.qml` (the `tiles`
+material in the control center; plain cards in the Settings app). Avoid nesting cards
 in cards: a submenu is one flat list directly on the panel.
 
 ## Motion

@@ -100,6 +100,7 @@ spawn-at-startup "sh" "-c" "command -v cliphist >/dev/null && exec wl-paste --wa
 spawn-sh-at-startup "~/.config/niri/scripts/wallpaper.py restore"
 // Lock and screen-off timers (Settings > Power), lock before sleep.
 spawn-sh-at-startup "~/.config/quickshell/scripts/settings.py idle"  // swayidle with the timeouts from Settings (default: lock 10 min, screens off 15)
+spawn-sh-at-startup "~/.config/quickshell/scripts/settings.py materials"  // glass materials -> materials.kdl (blur per surface; fork options only if this niri knows them)
 
 // xwayland-satellite is picked up automatically when installed.
 
@@ -261,7 +262,8 @@ include optional=true "~/.cache/theme/niri.kdl"
 
 
 // Live blur behind quickshell's glass panels (they ask for it with
-// BackgroundEffect; see quickshell/DESIGN.md). Strength is global.
+// BackgroundEffect; see quickshell/DESIGN.md). Defaults: each surface's
+// strength and color come from its material (materials.kdl, below).
 blur {
     passes 3
     offset 3
@@ -303,26 +305,34 @@ layer-rule {
         feather 150
     }
 }
-// The panel itself blurs only behind its tiles: white there is toned down
-// to about this, so the tiles' light text stays readable (dark backgrounds
-// are untouched). The pane between the tiles stays bright. Each tile's blur
-// is rounded like the tile (`region-corner-radius`, our niri fork: smooth,
-// where the region's own rectangles would make a staircase).
+// The panel itself blurs only behind its tiles (the pane between them is
+// the backdrop's). Each tile's blur is rounded like the tile
+// (`region-corner-radius`, our niri fork: smooth, where the region's own
+// rectangles would make a staircase).
 layer-rule {
     match namespace="^quickshell-cc$"
     background-effect {
-        max-brightness 0.45
         region-corner-radius 18
     }
 }
-// The launcher and control center: same blur, extra color.
+// The launcher's results card (its own surface: LauncherPanel.qml), and
+// Settings > Glass's preview cards.
 layer-rule {
-    match namespace="^quickshell-(launcher|cc|cc-backdrop|keys|picker|quit)$"
+    match namespace="^quickshell-(launcher-results|preview-light|preview-dark)$"
     background-effect {
-        xray false
-        saturation 1.8
+        region-corner-radius 22
     }
 }
+layer-rule {
+    match namespace="^quickshell-(launcher|launcher-results|cc|cc-backdrop|keys|picker|quit|preview-light|preview-dark)$"
+    background-effect {
+        xray false
+    }
+}
+// How strong, colorful and bright each surface's blur is comes from its
+// glass material (light / dark), set in Settings > Glass: generated rules
+// (quickshell/scripts/settings.py), after these so they win.
+include optional=true "materials.kdl"
 
 // No overview when the pointer hits the top-left corner.
 gestures {

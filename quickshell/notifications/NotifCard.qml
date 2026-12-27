@@ -31,9 +31,12 @@ Item {
         anchors.fill: parent
         visible: root.glass
         radius: 16
-        color: Qt.alpha(Theme.glassTint, Theme.glassOpacity)
-        border.width: 1
-        border.color: root.critical ? Qt.alpha(Colors.error, 0.7) : Qt.alpha(Colors.outlineVariant, Theme.glassOutline)
+        // The notifications' glass material (Settings > Glass).
+        readonly property var material: Materials.forSurface("notifs")
+        color: Qt.alpha(Materials.tintColor(material), material.tintOpacity)
+        border.width: root.critical || material.outline > 0 ? 1 : 0
+        border.color: root.critical ? Qt.alpha(Colors.error, 0.7) : Qt.alpha(Colors.outlineVariant, material.outline)
+        RimLight { visible: parent.material.rimWidth > 0; material: parent.material }
     }
     // Hover state layer.
     Rectangle {

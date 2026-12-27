@@ -112,7 +112,7 @@ PanelWindow {
         opacity: Math.min(1, win.progress * 2)
         transform: Scale { origin.x: card.width / 2; origin.y: 0; xScale: win.scaleNow; yScale: win.scaleNow }
 
-        Glass { anchors.fill: parent; radius: 26 }
+        Glass { anchors.fill: parent; radius: 26; surface: "overlays" }
 
         Column {
             id: body
