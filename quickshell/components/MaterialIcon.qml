@@ -19,6 +19,7 @@ Item {
     property real fill: 0          // 0 = outlined, 1 = filled
     property int weight: 400
     property bool animateFill: true  // false: fill snaps (half-filled frames look broken)
+    property bool animateColor: true
     property color color: Colors.surfaceText
 
     implicitWidth: size
@@ -44,5 +45,5 @@ Item {
     }
 
     Behavior on fill { enabled: root.animateFill; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on color { ColorAnimation { duration: 200 } }
+    Behavior on color { enabled: root.animateColor; ColorAnimation { duration: 200 } }
 }

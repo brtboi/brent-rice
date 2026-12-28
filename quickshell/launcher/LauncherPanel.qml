@@ -78,8 +78,10 @@ PanelWindow {
             }
         }
         function onSearchRequested(text) { Launcher.mode = "apps"; input.text = text; }
-        function onModeChanged() { list.currentIndex = 0; }
-        function onResultsChanged() { list.currentIndex = 0; list.positionViewAtBeginning(); }
+        function onModeChanged() { list.selectTop(); }
+        // Later: the rows model applies the new results after this, and rows
+        // it inserts above the selection would push the selection down.
+        function onResultsChanged() { Qt.callLater(list.selectTop); }
     }
 
     // The mouse only picks a row once it really moves: rows that open or
@@ -296,8 +298,7 @@ PanelWindow {
                     }
                     Launcher.query = text;
                     // Every keystroke: back to the top, mouse ignored until it moves.
-                    list.currentIndex = 0;
-                    list.positionViewAtBeginning();
+                    list.selectTop();
                     win.pointerMoved = false;
                 }
 
@@ -434,6 +435,19 @@ PanelWindow {
                 highlightMoveDuration: 0
                 currentIndex: 0
 
+                // The selection jumps to the top row without animating
+                // (new results); arrows and hover still animate.
+                // Stays on until the rows model has applied the new results
+                // (rows sliding into the top spot become current then too).
+                property bool instant: false
+                function selectTop() {
+                    instant = true;
+                    currentIndex = 0;
+                    positionViewAtBeginning();
+                    instantOff.restart();
+                }
+                Timer { id: instantOff; interval: 40; onTriggered: list.instant = false }
+
                 function move(d) {
                     if (count === 0) return;
                     currentIndex = Math.max(0, Math.min(count - 1, currentIndex + d));
@@ -459,7 +473,7 @@ PanelWindow {
                         radius: 14
                         color: Colors.fixed.secondaryContainer
                         opacity: row.current ? Theme.glassTileOpacity : rowMouse.containsMouse && win.pointerMoved ? 0.25 : 0
-                        Behavior on opacity { enabled: row.settled; NumberAnimation { duration: 110 } }
+                        Behavior on opacity { enabled: row.settled && !list.instant; NumberAnimation { duration: 110 } }
                     }
 
                     // App icon, or a Material glyph in a badge for everything else.
@@ -482,13 +496,15 @@ PanelWindow {
                             radius: width / 2
                             visible: !appIcon.visible
                             color: row.current ? Colors.fixed.primary : Colors.fixed.surfaceContainerHighest
-                            Behavior on color { enabled: row.settled; ColorAnimation { duration: 180 } }
+                            Behavior on color { enabled: row.settled && !list.instant; ColorAnimation { duration: 180 } }
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 icon: row.modelData.glyph ?? "apps"
                                 size: 19
                                 fill: row.current ? 1 : 0
                                 color: row.current ? Colors.fixed.primaryText : Colors.fixed.surfaceText
+                                animateFill: row.settled && !list.instant
+                                animateColor: row.settled && !list.instant
                             }
                         }
                     }
