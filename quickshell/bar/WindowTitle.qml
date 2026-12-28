@@ -8,7 +8,9 @@ import "../services"
 // another monitor, the one showing here): one pill per tiled window, in tape order
 // (column by column, top to bottom within a column). The focused window's
 // pill shows its icon + app name ("Firefox", not the tab title); the
-// others are circles with a dimmed icon. Click a pill to focus that window.
+// others are circles with a dimmed icon. Click a pill to focus that window,
+// middle-click to close it, right-click for its menu (fullscreen, float,
+// move to another workspace / monitor, close, force quit).
 // A floating focused window shows alone.
 //
 // The row is a ListModel kept in step with niri (diffed by window id), so
@@ -354,7 +356,12 @@ Item {
                 enabled: !cell.leaving && !cell.ghost
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(cell.wid)])
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                onClicked: m => {
+                    if (m.button === Qt.MiddleButton) root.act(["close-window", "--id", String(cell.wid)]);
+                    else if (m.button === Qt.RightButton) root.openMenu(cell.wid, pill);
+                    else Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(cell.wid)]);
+                }
             }
         }
     }
@@ -456,6 +463,131 @@ Item {
             font.family: Theme.font
             font.pixelSize: Theme.fontSize
             font.weight: Font.Medium
+        }
+    }
+
+    // ---------- right-click menu ----------
+    property var menuWid: null
+    property Item menuAnchor: null
+    readonly property bool menuOpen: Ui.popout === "window" && Ui.popoutOutput === screenName && menuWin !== null
+    readonly property var menuWin: menuWid !== null ? Niri.windows[menuWid] ?? null : null
+    onMenuWinChanged: if (menuWid !== null && menuWin === null && Ui.popout === "window") Ui.popout = ""   // it closed
+    readonly property var menuWs: menuWin ? Niri.workspaces.find(x => x.id === menuWin.workspace_id) ?? null : null
+    readonly property var menuWsList: menuWs ? Niri.workspaces.filter(x => x.output === menuWs.output).sort((a, b) => a.idx - b.idx) : []
+    readonly property var otherOutputs: menuWs ? [...new Set(Niri.workspaces.map(x => x.output))].filter(o => o && o !== menuWs.output).sort() : []
+
+    function openMenu(wid, anchor) {
+        if (menuOpen && menuWid === wid) { Ui.popout = ""; return; }
+        if (Ui.popout === "window") Ui.popout = "";   // re-open under the new pill
+        menuWid = wid;
+        menuAnchor = anchor;
+        Ui.togglePopout("window", screenName);
+    }
+    function act(args) {
+        Quickshell.execDetached(["niri", "msg", "action"].concat(args));
+    }
+    // niri reads a workspace number on the focused monitor, so: focus the
+    // window (it's on this monitor's active workspace), then move it.
+    function moveWs(dir) {
+        const id = String(menuWid);
+        Ui.popout = "";
+        Quickshell.execDetached(["sh", "-c", `niri msg action focus-window --id ${id} && niri msg action move-window-to-workspace-${dir} --focus false`]);
+    }
+    function menuAct(args) {
+        Ui.popout = "";
+        act(args);
+    }
+
+    BarPopout {
+        anchorItem: root.menuAnchor ?? root
+        screen: Quickshell.screens.find(s => s.name === root.screenName) ?? null
+        open: root.menuOpen
+        cardWidth: 260
+        padding: 6
+        onDismissed: Ui.popout = ""
+
+        Column {
+            width: parent.width
+            spacing: 0
+
+            // Which window: app icon + name, its title under it.
+            Item {
+                width: parent.width
+                height: 48
+                readonly property var info: root.menuWin ? root.appInfo(root.menuWin) : null
+                IconImage {
+                    id: menuIcon
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitSize: 24
+                    source: parent.info?.icon ?? ""
+                }
+                Column {
+                    anchors.left: menuIcon.right
+                    anchors.leftMargin: 10
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Label { width: parent.width; text: parent.parent.info?.name ?? ""; font.weight: Font.DemiBold }
+                    Label {
+                        width: parent.width
+                        visible: text !== "" && text !== parent.parent.info?.name
+                        text: root.menuWin?.title ?? ""
+                        secondary: true
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+            Rectangle { width: parent.width; height: 9; color: "transparent"
+                Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Colors.outlineVariant } }
+
+            MenuRow {
+                leading: "fullscreen"
+                label: "Fullscreen"
+                onActivated: root.menuAct(["fullscreen-window", "--id", String(root.menuWid)])
+            }
+            MenuRow {
+                leading: root.menuWin?.is_floating ? "view_column" : "picture_in_picture"
+                label: root.menuWin?.is_floating ? "Tile" : "Float"
+                onActivated: root.menuAct(["toggle-window-floating", "--id", String(root.menuWid)])
+            }
+            MenuRow {
+                readonly property int at: root.menuWsList.findIndex(x => x.id === root.menuWs?.id)
+                visible: at > 0
+                leading: "arrow_upward"
+                label: "Move to workspace above"
+                onActivated: root.moveWs("up")
+            }
+            MenuRow {
+                readonly property int at: root.menuWsList.findIndex(x => x.id === root.menuWs?.id)
+                // niri keeps an empty workspace at the end: below it is nothing.
+                visible: at >= 0 && at < root.menuWsList.length - 1
+                leading: "arrow_downward"
+                label: "Move to workspace below"
+                onActivated: root.moveWs("down")
+            }
+            Repeater {
+                model: root.otherOutputs
+                delegate: MenuRow {
+                    required property string modelData
+                    leading: "move_to_inbox"
+                    label: root.otherOutputs.length === 1 ? "Move to other monitor" : "Move to " + modelData
+                    onActivated: root.menuAct(["move-window-to-monitor", "--id", String(root.menuWid), modelData])
+                }
+            }
+            Rectangle { width: parent.width; height: 9; color: "transparent"
+                Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Colors.outlineVariant } }
+            MenuRow {
+                leading: "close"
+                label: "Close"
+                onActivated: root.menuAct(["close-window", "--id", String(root.menuWid)])
+            }
+            MenuRow {
+                leading: "dangerous"
+                label: "Force quit…"
+                onActivated: { const w = root.menuWin; Ui.popout = ""; if (w) ForceQuit.ask(w); }
+            }
         }
     }
 

@@ -29,9 +29,10 @@ Singleton {
         onTriggered: if (--root.remaining <= 0) root.cancel()
     }
 
-    function ask() {
-        if (open) { confirm(); return; }
-        const w = Niri.focusedWindow;
+    // `win`: a niri window (the bar pills' menu); default the focused one.
+    function ask(win) {
+        if (open && !win) { confirm(); return; }
+        const w = win ?? Niri.focusedWindow;
         if (!w || !w.pid || w.pid <= 1) return;
         const entry = w.app_id ? DesktopEntries.heuristicLookup(w.app_id) : null;
         let n = 0;
