@@ -143,6 +143,12 @@ Singleton {
     // keyboard: while a shell panel is open its surface covers the screen,
     // so the mouse can't change focus). Panels close on this.
     signal userAction()
+    // Our niri fork: the screen magnifier (zoom while on), and fingers
+    // coming to rest on the touchpad (to stop our own scroll momentum).
+    property real magnifierZoom: 0
+    readonly property bool magnifierOn: magnifierZoom > 0
+    signal touchpadHold()
+    function toggleMagnifier() { Quickshell.execDetached(["niri", "msg", "action", "toggle-magnifier"]); }
 
     function handle(ev) {
         if (ev.WorkspaceActivated || ev.WorkspaceActiveWindowChanged
@@ -202,6 +208,10 @@ Singleton {
             windows = m;
         } else if (ev.WindowFocusChanged) {
             setFocus(ev.WindowFocusChanged.id ?? null);
+        } else if (ev.MagnifierChanged) {
+            magnifierZoom = ev.MagnifierChanged.zoom ?? 0;
+        } else if (ev.TouchpadHoldStarted) {
+            touchpadHold();
         }
     }
 

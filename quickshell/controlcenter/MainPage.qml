@@ -186,9 +186,18 @@ ColumnLayout {
         id: ab
         property string icon
         property string label
+        property bool active: false        // "on" (accent fill), e.g. the magnifier
         signal activated()
         Layout.fillWidth: true
         implicitHeight: 58
+
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: Colors.primary
+            opacity: ab.active ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+        }
 
         Focusable {
             anchors.fill: parent
@@ -198,11 +207,18 @@ ColumnLayout {
             Column {
                 anchors.centerIn: parent
                 spacing: 3
-                MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: ab.icon; size: 20 }
+                MaterialIcon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    icon: ab.icon
+                    size: 20
+                    fill: ab.active ? 1 : 0
+                    color: ab.active ? Colors.primaryText : Colors.surfaceText
+                }
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: ab.label
-                    secondary: true
+                    secondary: !ab.active
+                    color: ab.active ? Colors.primaryText : Colors.surfaceVariantText
                 }
             }
         }
@@ -502,10 +518,13 @@ ColumnLayout {
         spacing: root.gap
 
 
+        // Screen magnifier (our niri fork): a zoomed box around the pointer.
+        // Lock lives in the Power menu.
         ActionButton {
-            icon: "lock"
-            label: "Lock"
-            onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "~/.config/niri/scripts/lock.sh"]); }
+            icon: "zoom_in"
+            label: "Magnifier"
+            active: Niri.magnifierOn
+            onActivated: { root.host.close(); Niri.toggleMagnifier(); }
         }
         ActionButton {
             icon: "screenshot_region"

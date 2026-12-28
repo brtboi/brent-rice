@@ -169,8 +169,8 @@ FloatingWindow {
         //    away); new contact stops a fling at once; on lift, a short
         //    fling that slows by 0.5 % of its speed per ms (Firefox's
         //    apz.fling_friction is 0.2 %: a longer glide) until under
-        //    0.02 px/ms. Qt can't see two fingers resting without moving
-        //    (Wayland hold gestures), so the fling stops on the first move.
+        //    0.02 px/ms. Fingers resting on the touchpad stop it too (niri
+        //    fork's TouchpadHoldStarted: Qt can't see hold gestures).
         readonly property real maxY: Math.max(0, contentHeight - height)
         function clampY(y) { return Math.max(0, Math.min(maxY, y)); }
         NumberAnimation { id: wheelGlide; target: flick; property: "contentY"; duration: 120; easing.type: Easing.OutQuad }
@@ -198,6 +198,12 @@ FloatingWindow {
             if (Math.abs(v) < 0.3) return;
             flingV = Math.max(-4, Math.min(4, v));
             fling.start();
+        }
+        // Fingers resting on the touchpad stop the fling (our niri fork
+        // reports libinput hold gestures; Qt doesn't see them itself).
+        Connections {
+            target: Niri
+            function onTouchpadHold() { fling.stop(); flick.recent = []; }
         }
         // In case the end-of-scroll event never comes.
         Timer { id: fingersUp; interval: 150; onTriggered: flick.startFling() }
