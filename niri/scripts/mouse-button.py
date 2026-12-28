@@ -6,6 +6,9 @@ Logitech HID++ 2.0 mouse with the same controls should work).
   hold + wheel up/down       -> Super+Up/Down   (focus window/workspace up/down)
   hold + tilt wheel L/R      -> Super+Left/Right (focus column), repeats while tilted
   hold + move left/right     -> volume down/up, continuously; the pointer stays put
+  hold + move up, let go     -> launcher (as tapping Super)
+  hold + move down, let go   -> close the focused window
+                                (both on release: move back before letting go to cancel)
   tilt alone                 -> sideways scroll, as usual (sent by us, see below)
 
 How: over HID++ (feature 0x1B04, reprogrammable controls) the mouse is asked to
@@ -34,6 +37,7 @@ TILT_L, TILT_R = 0x005B, 0x005D
 CLICK_SLOP = 40          # raw counts (~1 mm) of movement still counted as a click
 VOLUME_START = 60        # sideways counts before the volume gesture starts
 VOLUME_STEP = 70         # counts per 2% of volume
+FLICK_DISTANCE = 160     # up/down counts (~4 mm) that make a launcher / close gesture
 TILT_REPEAT = 0.28       # s between repeats while the wheel stays tilted (hold)
 SCROLL_DELAY = 0.30      # tilt alone: sideways scroll repeats after this...
 SCROLL_REPEAT = 0.06     # ...every this
@@ -48,6 +52,8 @@ ACTIONS = {
     "right": ["niri", "msg", "action", "focus-column-right"],
     "vol+": ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.02+", "-l", "1.0"],
     "vol-": ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.02-"],
+    "launcher": ["sh", "-c", "~/.config/niri/scripts/launcher-toggle.sh"],
+    "close": ["niri", "msg", "action", "close-window"],
 }
 
 
@@ -195,6 +201,13 @@ class Gesture:
         self.m.divert_wheel(False)
         if not self.used and self.mode is None and max(abs(self.dx), abs(self.dy)) < CLICK_SLOP:
             run("click")
+        elif self.mode == "vertical" and not self.used:
+            # Raw counts grow downwards. Decided on release, by where the
+            # mouse ended up: moving back cancels.
+            if self.dy <= -FLICK_DISTANCE:
+                run("launcher")
+            elif self.dy >= FLICK_DISTANCE:
+                run("close")
 
     def buttons(self, pressed):
         if THUMB in pressed and not self.held:
@@ -241,7 +254,7 @@ class Gesture:
             self.mode = "volume"
             self.vol_base = self.dx
         elif self.mode is None and abs(self.dy) > VOLUME_START and abs(self.dy) > 2 * abs(self.dx):
-            self.mode = "vertical"  # free for now (brightness later?)
+            self.mode = "vertical"  # up = launcher, down = close (on release)
         if self.mode == "volume":
             while self.dx - self.vol_base >= VOLUME_STEP:
                 self.vol_base += VOLUME_STEP
