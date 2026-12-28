@@ -24,6 +24,10 @@ Item {
 
     implicitWidth: size
     implicitHeight: size
+    // anchors.centerIn rounds to a whole logical pixel by default: a 19 px
+    // icon in a 34 px circle would sit half a pixel up-left (almost a whole
+    // device pixel at 1.75x). Centered means centered.
+    anchors.alignWhenCentered: false
 
     Text {
         x: (root.width - root.size) / 2
