@@ -27,6 +27,7 @@ Singleton {
         ["power", "battery_charging_full", "Power"],
         ["apps", "apps", "Default apps"],
         ["fonts", "match_case", "Fonts"],
+        ["time", "schedule", "Date & time"],
         ["about", "info", "About"],
     ]
 
@@ -37,6 +38,7 @@ Singleton {
     property var defaults: ({})
     property var fonts: ({})
     property var about: ({})
+    property var time: ({})
     property bool loaded: false
 
     function show(sec) {
@@ -59,6 +61,18 @@ Singleton {
         v[key] = value;
         values = v;
         Quickshell.execDetached(["python3", script, "set", key, JSON.stringify(value)]);
+    }
+    // Time zone by hand (turns the automatic one off); reloads to show it.
+    function setZone(id) {
+        const v = Object.assign({}, values);
+        v["time.auto-timezone"] = false;
+        values = v;
+        zoneSetter.command = ["python3", script, "set", "time.zone", JSON.stringify(id)];
+        zoneSetter.running = true;
+    }
+    Process {
+        id: zoneSetter
+        onExited: root.refresh()
     }
     function setDefault(kind, id) {
         const d = Object.assign({}, defaults);
@@ -93,6 +107,7 @@ Singleton {
                     root.defaults = d.defaults;
                     root.fonts = d.fonts;
                     root.about = d.about;
+                    root.time = d.time;
                     root.loaded = true;
                 } catch (e) { console.warn("settings: " + e); }
             }

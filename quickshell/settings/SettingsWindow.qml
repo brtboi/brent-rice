@@ -241,7 +241,7 @@ FloatingWindow {
             sourceComponent: ({
                 network: networkPage, bluetooth: bluetoothPage, sound: soundPage, display: displayPage,
                 wallpaper: wallpaperPage, glass: glassPage, input: inputPage, keyboard: keyboardPage, power: powerPage,
-                apps: appsPage, fonts: fontsPage, about: aboutPage
+                apps: appsPage, fonts: fontsPage, time: timePage, about: aboutPage
             })[Settings.section] ?? aboutPage
             onSourceComponentChanged: flick.contentY = 0
         }
@@ -636,6 +636,58 @@ FloatingWindow {
     }
 
     Component {
+        id: timePage
+        ColumnLayout {
+            id: tp
+            spacing: 14
+            readonly property var t: Settings.time
+            readonly property var st: t.state ?? {}
+            readonly property bool auto: Settings.values["time.auto-timezone"] ?? true
+            readonly property bool setUp: (t.ruleInstalled ?? false) && (t.geoclueAllowed ?? false) && (t.cityList ?? false)
+            SystemClock { id: tpClock; precision: SystemClock.Minutes }
+            Header { title: "Date & time" }
+            InfoRow {
+                title: Qt.formatDateTime(tpClock.date, "HH:mm")
+                subtitle: Qt.formatDateTime(tpClock.date, "dddd, MMMM d")
+                value: (tp.t.zone ?? "").replace(/_/g, " ")
+            }
+            Group { title: "Time zone" }
+            SwitchRow {
+                title: "Set time zone automatically"
+                subtitle: !tp.auto ? "Off: the one picked below stays"
+                    : !tp.setUp ? "Needs a one-time setup, see below"
+                    : !tp.st.checked ? "Checks when you connect to a network"
+                    : tp.st.ok ? "Near " + tp.st.city + ", from " + (tp.st.source === "wifi" ? "nearby Wi-Fi" : "your IP address")
+                    : tp.st.note
+                key: "time.auto-timezone"
+            }
+            ChoiceRow {
+                title: "Time zone"
+                searchable: true
+                options: tp.t.zones ?? []
+                current: tp.t.current ?? ""
+                emptyText: "Loading…"
+                onPicked: id => Settings.setZone(id)
+            }
+            Label {
+                Layout.fillWidth: true
+                secondary: true
+                wrapMode: Text.Wrap
+                text: "Search by city or country. Places that keep the same clock all year are one entry. " +
+                      "With a VPN on, only a Wi-Fi match moves the time zone (the VPN makes your IP address look like it's elsewhere)."
+            }
+            Card {
+                visible: !tp.setUp
+                title: "One-time setup"
+                subtitle: "So the time zone can change without a password, the location service answers, and places map to their city's time zone. In a terminal:\n" +
+                          "sudo dnf upgrade --refresh && sudo dnf install libgweather4 && " +
+                          "sudo install -m644 ~/dotfiles/system/polkit/50-timezone.rules /etc/polkit-1/rules.d/ && " +
+                          "sudo install -Dm644 ~/dotfiles/system/geoclue/90-auto-timezone.conf /etc/geoclue/conf.d/90-auto-timezone.conf"
+            }
+        }
+    }
+
+    Component {
         id: aboutPage
         ColumnLayout {
             spacing: 14
@@ -899,7 +951,10 @@ FloatingWindow {
                 anchors.bottomMargin: 4
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                model: cr.filter ? cr.options.filter(o => String(o.name).toLowerCase().includes(cr.filter.toLowerCase())) : cr.options
+                // An option's `search` (hidden words: countries, other cities)
+                // matches too.
+                model: cr.filter ? cr.options.filter(o => String(o.search ?? o.name).toLowerCase().includes(cr.filter.toLowerCase())
+                                                       || String(o.name).toLowerCase().includes(cr.filter.toLowerCase())) : cr.options
                 delegate: Rectangle {
                     id: opt
                     required property var modelData

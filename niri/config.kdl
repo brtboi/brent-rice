@@ -82,6 +82,7 @@ layout {
 spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise.sh"  // quickshell bar, restarted if it crashes (~/.config/quickshell); waybar config kept as fallback
 spawn-sh-at-startup "~/.config/niri/scripts/niri-apps.py watch"  // for Super+Shift+T
 spawn-sh-at-startup "~/.config/niri/scripts/ws-sync.py"  // external monitor mirrors the laptop's workspaces
+spawn-sh-at-startup "~/.config/niri/scripts/auto-timezone.py"  // time zone from location (Settings > Date & time)
 spawn-sh-at-startup "~/.config/niri/scripts/mouse-button.py"  // Logitech thumb button: click = overview, hold + wheel/tilt = Super+arrows, hold + slide = volume
 // Session: reopens last session's apps on their workspaces (columns, widths,
 // workspace names, terminal folders), then keeps it saved as it changes.

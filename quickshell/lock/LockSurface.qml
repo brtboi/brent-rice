@@ -97,7 +97,7 @@ Item {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, "HH:mm")
+            text: (TimeZone.rev, Qt.formatDateTime(clock.date, "HH:mm"))
             color: Colors.surfaceText
             font.family: Theme.font
             font.pixelSize: 128
@@ -106,7 +106,7 @@ Item {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, "dddd, MMMM d")
+            text: (TimeZone.rev, Qt.formatDateTime(clock.date, "dddd, MMMM d"))
             color: Colors.primary
             font.family: Theme.font
             font.pixelSize: 22

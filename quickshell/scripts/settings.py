@@ -406,13 +406,119 @@ def about_info():
     }
 
 
+# ---------------------------------------------------------------- time zone
+
+ZONEINFO = Path("/usr/share/zoneinfo")
+# Which city names a merged entry (zones with the same clock) leads with.
+ZONE_LEADS = [
+    "America/Los_Angeles", "America/Denver", "America/Phoenix", "America/Chicago", "America/New_York",
+    "America/Halifax", "America/Sao_Paulo", "America/Mexico_City", "America/Bogota", "America/Anchorage",
+    "Pacific/Honolulu", "Europe/London", "Europe/Paris", "Europe/Berlin", "Europe/Athens", "Europe/Moscow",
+    "Europe/Istanbul", "Africa/Cairo", "Africa/Lagos", "Africa/Johannesburg", "Africa/Nairobi", "Asia/Dubai",
+    "Asia/Karachi", "Asia/Kolkata", "Asia/Dhaka", "Asia/Bangkok", "Asia/Shanghai", "Asia/Hong_Kong",
+    "Asia/Singapore", "Asia/Taipei", "Asia/Tokyo", "Asia/Seoul", "Australia/Sydney", "Australia/Brisbane",
+    "Australia/Adelaide", "Australia/Perth", "Pacific/Auckland",
+]
+
+
+def zone_signature(name, year_start):
+    """The zone's UTC offset twice a month for a year: zones with the same
+    signature show the same clock all year (same offset, same DST dates)."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    z = ZoneInfo(name)
+    return tuple(int((year_start + timedelta(days=d)).astimezone(z).utcoffset().total_seconds())
+                 for d in range(0, 366, 7))
+
+
+def utc_label(seconds):
+    sign = "+" if seconds >= 0 else "−"
+    h, m = divmod(abs(seconds) // 60, 60)
+    return f"UTC{sign}{h}" + (f":{m:02d}" if m else "")
+
+
+def time_info():
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    countries = {}
+    for line in (ZONEINFO / "iso3166.tab").read_text().splitlines():
+        if line and not line.startswith("#"):
+            cc, name = line.split("\t")[:2]
+            countries[cc] = name
+    zones = {}   # zone -> (countries, comment)
+    for line in (ZONEINFO / "zone1970.tab").read_text().splitlines():
+        if line and not line.startswith("#"):
+            f = line.split("\t")
+            zones[f[2]] = ([countries.get(c, c) for c in f[0].split(",")], f[3] if len(f) > 3 else "")
+    for line in (ZONEINFO / "zone.tab").read_text().splitlines():   # per-country zones (Shanghai, Vancouver, ...)
+        if line and not line.startswith("#"):
+            f = line.split("\t")
+            c, comment = countries.get(f[0], f[0]), f[3] if len(f) > 3 else ""
+            if f[2] in zones:
+                if c not in zones[f[2]][0]:
+                    zones[f[2]][0].append(c)
+            else:
+                zones[f[2]] = ([c], comment)
+    now = datetime.now(timezone.utc)
+    start = now.replace(hour=12, minute=0, second=0, microsecond=0)
+    groups = {}
+    for name in zones:
+        try:
+            groups.setdefault(zone_signature(name, start), []).append(name)
+        except Exception:
+            continue
+    city = lambda z: z.rsplit("/", 1)[-1].replace("_", " ")
+    lead_rank = {z: i for i, z in enumerate(ZONE_LEADS)}
+    out = []
+    for members in groups.values():
+        members.sort(key=lambda z: (lead_rank.get(z, len(lead_rank)), city(z)))
+        lead = members[0]
+        here = now.astimezone(ZoneInfo(lead))
+        off = int(here.utcoffset().total_seconds())
+        abbr = here.tzname() if here.tzname() and here.tzname()[0].isalpha() else ""
+        names = [city(z) for z in members]
+        shown = ", ".join(names[:2]) + (f" +{len(names) - 2}" if len(names) > 2 else "")
+        cs = sorted({c for z in members for c in zones[z][0]})
+        search = " ".join(names + cs + [zones[z][1] for z in members] + members
+                          + [abbr, utc_label(off), utc_label(off).replace("UTC", "GMT")])
+        out.append({"id": lead, "name": f"{shown} · {utc_label(off)}" + (f" · {abbr}" if abbr else ""),
+                    "search": search, "offset": off})
+    out.sort(key=lambda o: (o["offset"], o["name"]))
+    try:
+        cur = os.readlink("/etc/localtime").split("zoneinfo/", 1)[1]
+    except (OSError, IndexError):
+        cur = "UTC"
+    try:
+        sig = zone_signature(cur, start)
+        current = sorted(groups[sig], key=lambda z: (lead_rank.get(z, len(lead_rank)), city(z)))[0] if sig in groups else cur
+    except Exception:
+        current = cur
+    try:
+        state = json.loads((HOME / ".local/state/auto-timezone.json").read_text())
+    except (OSError, ValueError):
+        state = {}
+    return {
+        "zones": out, "current": current, "zone": cur,
+        "state": state,
+        "ruleInstalled": Path("/etc/polkit-1/rules.d/50-timezone.rules").exists(),
+        "geoclueAllowed": Path("/etc/geoclue/conf.d/90-auto-timezone.conf").exists(),
+        "cityList": any(Path(d, "GWeather-4.0.typelib").exists()
+                        for d in ("/usr/lib64/girepository-1.0", "/usr/lib/girepository-1.0")),
+    }
+
+
+def poke_auto_timezone():
+    subprocess.run(["pkill", "-USR1", "-f", "niri/scripts/auto-timezone.py"])
+
+
 # ---------------------------------------------------------------- main
 
 def get():
     s = load()
-    vals = {**INPUT_DEFAULTS, **IDLE_DEFAULTS, "wallpaper.colors": True}
+    vals = {**INPUT_DEFAULTS, **IDLE_DEFAULTS, "wallpaper.colors": True, "time.auto-timezone": True}
     vals.update(s)
-    return {"values": vals, "defaults": defaults_info(), "fonts": fonts_info(), "about": about_info()}
+    return {"values": vals, "defaults": defaults_info(), "fonts": fonts_info(), "about": about_info(),
+            "time": time_info()}
 
 
 def set_value(key, value):
@@ -447,6 +553,19 @@ def set_value(key, value):
         s["materials"] = value
         save(s)
         write_materials(value)
+    elif key == "time.auto-timezone":
+        s[key] = bool(value)
+        save(s)
+        if value:
+            poke_auto_timezone()       # check now
+    elif key == "time.zone":
+        # Picking one by hand turns the automatic one off (or it'd change it back).
+        s["time.auto-timezone"] = False
+        save(s)
+        # Asks for the password (polkit dialog) without ~/dotfiles/system/polkit's rule.
+        r = subprocess.run(["timedatectl", "set-timezone", str(value)], capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.exit(r.stderr.strip() or "couldn't set the time zone")
     elif key.startswith("defaults."):
         kind = key.split(".", 1)[1]
         run("xdg-mime", "default", value, *MIMES[kind])

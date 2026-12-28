@@ -19,7 +19,7 @@ Pill {
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     Text {
-        text: Qt.formatDateTime(clock.date, "ddd, MMM d")
+        text: (TimeZone.rev, Qt.formatDateTime(clock.date, "ddd, MMM d"))
         color: Colors.surfaceVariantText
         font.family: Theme.font
         font.pixelSize: Theme.fontSize
@@ -27,7 +27,7 @@ Pill {
     }
 
     Text {
-        text: Qt.formatDateTime(clock.date, "HH:mm")
+        text: (TimeZone.rev, Qt.formatDateTime(clock.date, "HH:mm"))
         color: Colors.primary
         font.family: Theme.font
         font.pixelSize: Theme.fontSize + 1
