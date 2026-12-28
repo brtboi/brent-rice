@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Window
 import "../components"
 import "../services"
@@ -18,10 +19,29 @@ Rectangle {
         ["rainbow", "Rainbow"], ["stripes", "Stripes"], ["text", "Text"],
         ["wallpaper", "Wallpaper"], ["white", "White"],
     ]
-    implicitHeight: 280
+    implicitHeight: 270
     radius: 18
     color: "black"
     clip: true
+    // Rounded corners (clip alone cuts a plain rectangle).
+    layer.enabled: true
+    layer.effect: MultiEffect {
+        maskEnabled: true
+        maskSource: stageMask
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1.0
+    }
+    Rectangle {
+        id: stageMask
+        width: stage.width
+        height: stage.height
+        radius: stage.radius
+        visible: false
+        layer.enabled: true
+    }
+
+    // Sticky over the page: clicks on it mustn't reach what's under it.
+    MouseArea { anchors.fill: parent }
 
     // The test background, bigger than the stage so a card near the edge
     // still has something to blur.
@@ -120,7 +140,7 @@ Rectangle {
         required property string material
         readonly property var m: Materials.of(material)
         width: Math.round((stage.width - 72) / 2)
-        height: 176
+        height: 172
 
         // niri's blur, step for step (render_helpers/blur.rs): radius ->
         // passes/offset exactly as scripts/settings.py's blur_strength();
@@ -224,6 +244,40 @@ Rectangle {
         }
     }
 
-    Card { material: "light"; x: 24; y: Math.round((stage.height - height) / 2) }
-    Card { material: "dark"; x: stage.width - width - 24; y: Math.round((stage.height - height) / 2) }
+    // Background picker, along the bottom.
+    Row {
+        z: 1
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 10
+        spacing: 4
+        Repeater {
+            model: stage.backgrounds
+            Rectangle {
+                id: bg
+                required property var modelData
+                readonly property bool sel: stage.background === modelData[0]
+                width: bgLabel.implicitWidth + 22
+                height: 26
+                radius: 13
+                color: sel ? Colors.secondaryContainer : Qt.rgba(0, 0, 0, bgMouse.containsMouse ? 0.62 : 0.5)
+                Label {
+                    id: bgLabel
+                    anchors.centerIn: parent
+                    text: bg.modelData[1]
+                    color: bg.sel ? Colors.secondaryContainerText : "white"
+                }
+                MouseArea {
+                    id: bgMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: stage.background = bg.modelData[0]
+                }
+            }
+        }
+    }
+
+    Card { material: "light"; x: 24; y: 16 }
+    Card { material: "dark"; x: stage.width - width - 24; y: 16 }
 }

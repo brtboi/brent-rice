@@ -148,6 +148,48 @@ FloatingWindow {
         contentHeight: content.implicitHeight + 64
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        flickDeceleration: 2500
+
+        // Faster scrolling than Qt's default, like a browser: a mouse wheel
+        // notch glides ~110 px; a touchpad moves 1.6x and keeps going after
+        // the fingers lift (momentum from the last ~80 ms of movement).
+        readonly property real maxY: Math.max(0, contentHeight - height)
+        function clampY(y) { return Math.max(0, Math.min(maxY, y)); }
+        NumberAnimation { id: wheelGlide; target: flick; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
+        property var recent: []          // [time, dy] of recent touchpad moves
+        Timer {
+            id: fingersUp
+            interval: 60
+            onTriggered: {
+                const now = Date.now();
+                const r = flick.recent.filter(e => now - e[0] < 140);
+                flick.recent = [];
+                if (r.length < 2) return;
+                const dt = Math.max(16, r[r.length - 1][0] - r[0][0]) / 1000;
+                const v = r.reduce((a, e) => a + e[1], 0) / dt;   // px/s; > 0 = toward the top
+                if (Math.abs(v) > 250) flick.flick(0, Math.max(-6000, Math.min(6000, v)));
+            }
+        }
+        WheelHandler {
+            parent: flick
+            target: null
+            onWheel: e => {
+                flick.cancelFlick();
+                if (e.pixelDelta.y !== 0) {
+                    wheelGlide.stop();
+                    const dy = e.pixelDelta.y * 1.6;
+                    flick.contentY = flick.clampY(flick.contentY - dy);
+                    flick.recent = flick.recent.concat([[Date.now(), dy]]).slice(-12);
+                    fingersUp.restart();
+                } else if (e.angleDelta.y !== 0) {
+                    const from = wheelGlide.running ? wheelGlide.to : flick.contentY;
+                    wheelGlide.stop();
+                    wheelGlide.to = flick.clampY(from - e.angleDelta.y / 120 * 110);
+                    wheelGlide.start();
+                }
+                e.accepted = true;
+            }
+        }
 
         Loader {
             id: content
@@ -258,24 +300,22 @@ FloatingWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 secondary: true
-                text: "Every blurred surface uses one of two glass materials. Light is bright and colorful, like the launcher's search bar; dark is calmer and easier to read over anything, like its results. Changes show up live everywhere; the preview below redoes the blur inside this window, so it's close but not pixel-exact."
+                text: "Every blurred surface uses one of two glass materials. Light is bright and colorful, like the launcher's search bar; dark is calmer and easier to read over anything, like its results. Changes show up live everywhere. The preview runs niri's own blur inside this window; drag its cards around."
             }
             // Preview: both materials over a test background (drag the cards).
-            Row {
-                spacing: 6
-                Repeater {
-                    model: stagePreview.backgrounds
-                    Chip {
-                        required property var modelData
-                        text: modelData[1]
-                        selected: stagePreview.background === modelData[0]
-                        onClicked: stagePreview.background = modelData[0]
-                    }
-                }
-            }
-            GlassStage {
-                id: stagePreview
+            // Sticky: it stays at the top of the view while the sliders
+            // below scroll past (drawn over them).
+            Item {
+                id: stickyStage
                 Layout.fillWidth: true
+                implicitHeight: stagePreview.implicitHeight
+                z: 10
+                readonly property real stick: Math.max(0, flick.contentY - (content.y + y) + 12)
+                GlassStage {
+                    id: stagePreview
+                    width: parent.width
+                    transform: Translate { y: stickyStage.stick }
+                }
             }
             Row {
                 spacing: 8
