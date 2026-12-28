@@ -101,7 +101,7 @@ Singleton {
 
     function appResult(a) {
         return {
-            kind: "app", title: a.name,
+            kind: "app", key: a.id, title: a.name,
             subtitle: a.genericName || a.comment || "",
             icon: a.icon, glyph: "apps",
             run: () => { root.launchApp(a); root.used(a.id); }

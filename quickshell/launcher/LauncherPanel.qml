@@ -403,7 +403,17 @@ PanelWindow {
                 y: win.cardPad
                 width: parent.width - win.cardPad * 2
                 height: card.listHeight
-                model: Launcher.results
+                // Rows matched by key, so a result that's still there keeps
+                // its row (no icon reload, no animation) while you type.
+                model: ScriptModel {
+                    objectProp: "rowKey"
+                    values: Launcher.results.map(r => Object.assign({}, r, { rowKey: list.rowKey(r) }))
+                }
+                function rowKey(r) {
+                    if (r.kind === "math")  // its contents change as you type: a new row each time
+                        return "math\u0001" + JSON.stringify([r.title, r.subtitle, r.inSvg?.file, r.outSvg?.file, r.stale, r.ok]);
+                    return r.kind + "\u0001" + (r.key ?? r.title + "\u0001" + (r.subtitle ?? ""));
+                }
                 interactive: count > win.maxRows
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -435,9 +445,9 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     readonly property bool current: ListView.isCurrentItem
-                    // Rows are rebuilt on every keystroke (new results), so a
-                    // new row shows its state straight away; only moving the
-                    // selection (arrows, hover) animates.
+                    // A row that's new (a result that just appeared) shows its
+                    // state straight away; only moving the selection (arrows,
+                    // hover) animates.
                     property bool settled: false
                     Component.onCompleted: Qt.callLater(() => row.settled = true)
                     width: list.width
