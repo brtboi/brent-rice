@@ -142,53 +142,89 @@ FloatingWindow {
     }
 
     // ---------- content ----------
+    // The page area. Its Flickable doesn't scroll by itself (interactive:
+    // false: Qt's own wheel scrolling is slow and swallowed every event);
+    // the wheel events go up to this item's handler instead.
+    MouseArea {
+        id: scrollArea
+        anchors { left: sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+        acceptedButtons: Qt.NoButton      // clicks go through; only the wheel
+        onWheel: e => flick.wheel(e)
     Flickable {
         id: flick
-        anchors { left: sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+        anchors.fill: parent
         contentHeight: content.implicitHeight + 64
         clip: true
+        interactive: false
         boundsBehavior: Flickable.StopAtBounds
-        flickDeceleration: 2500
 
-        // Faster scrolling than Qt's default, like a browser: a mouse wheel
-        // notch glides ~110 px; a touchpad moves 1.6x and keeps going after
-        // the fingers lift (momentum from the last ~80 ms of movement).
+        // Browser-like scrolling (Qt's own is slow; the wheel events come
+        // here from scrollArea, the Flickable doesn't scroll by itself).
+        //  - Mouse wheel (no scroll phase; it may still carry a pixelDelta,
+        //    and a hi-res wheel sends a click as several 15-unit steps):
+        //    80 px per click (120 units, ~4 lines like Firefox), smoothed
+        //    over 120 ms, no momentum; fast spins add up.
+        //  - Touchpad (begin/update/end phases): follows the fingers 1:1
+        //    (from angleDelta, which keeps the fractions pixelDelta rounds
+        //    away); new contact stops a fling at once; on lift, a short
+        //    fling that slows by 0.5 % of its speed per ms (Firefox's
+        //    apz.fling_friction is 0.2 %: a longer glide) until under
+        //    0.02 px/ms. Qt can't see two fingers resting without moving
+        //    (Wayland hold gestures), so the fling stops on the first move.
         readonly property real maxY: Math.max(0, contentHeight - height)
         function clampY(y) { return Math.max(0, Math.min(maxY, y)); }
-        NumberAnimation { id: wheelGlide; target: flick; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
-        property var recent: []          // [time, dy] of recent touchpad moves
-        Timer {
-            id: fingersUp
-            interval: 60
+        NumberAnimation { id: wheelGlide; target: flick; property: "contentY"; duration: 120; easing.type: Easing.OutQuad }
+        property var recent: []          // [ms, dy] of recent touchpad moves
+        property real flingV: 0          // px/ms, > 0 = toward the bottom
+        FrameAnimation {
+            id: fling
             onTriggered: {
-                const now = Date.now();
-                const r = flick.recent.filter(e => now - e[0] < 140);
-                flick.recent = [];
-                if (r.length < 2) return;
-                const dt = Math.max(16, r[r.length - 1][0] - r[0][0]) / 1000;
-                const v = r.reduce((a, e) => a + e[1], 0) / dt;   // px/s; > 0 = toward the top
-                if (Math.abs(v) > 250) flick.flick(0, Math.max(-6000, Math.min(6000, v)));
+                const dt = Math.min(50, frameTime * 1000);
+                const y = flick.clampY(flick.contentY + flick.flingV * dt);
+                if (y === flick.contentY) { stop(); return; }   // hit an end
+                flick.contentY = y;
+                flick.flingV *= Math.pow(1 - 0.005, dt);
+                if (Math.abs(flick.flingV) < 0.02) stop();
             }
         }
-        WheelHandler {
-            parent: flick
-            target: null
-            onWheel: e => {
-                flick.cancelFlick();
-                if (e.pixelDelta.y !== 0) {
-                    wheelGlide.stop();
-                    const dy = e.pixelDelta.y * 1.6;
-                    flick.contentY = flick.clampY(flick.contentY - dy);
-                    flick.recent = flick.recent.concat([[Date.now(), dy]]).slice(-12);
-                    fingersUp.restart();
-                } else if (e.angleDelta.y !== 0) {
-                    const from = wheelGlide.running ? wheelGlide.to : flick.contentY;
-                    wheelGlide.stop();
-                    wheelGlide.to = flick.clampY(from - e.angleDelta.y / 120 * 110);
-                    wheelGlide.start();
-                }
-                e.accepted = true;
+        function startFling() {
+            if (recent.length === 0) return;
+            const last = recent[recent.length - 1][0];
+            const r = recent.filter(e => last - e[0] < 60);
+            recent = [];
+            if (r.length < 3) return;
+            const dt = Math.max(8, r[r.length - 1][0] - r[0][0]);
+            const v = r.slice(1).reduce((a, e) => a + e[1], 0) / dt;
+            if (Math.abs(v) < 0.3) return;
+            flingV = Math.max(-4, Math.min(4, v));
+            fling.start();
+        }
+        // In case the end-of-scroll event never comes.
+        Timer { id: fingersUp; interval: 150; onTriggered: flick.startFling() }
+        function wheel(e) {
+            const phase = e.phase ?? 0;          // Qt.NoScrollPhase = mouse wheel
+            if (phase === Qt.NoScrollPhase) {
+                fling.stop();
+                const from = wheelGlide.running ? wheelGlide.to : contentY;
+                wheelGlide.stop();
+                wheelGlide.to = clampY(from - e.angleDelta.y / 120 * 80);
+                wheelGlide.start();
+            } else if (phase === Qt.ScrollBegin) {
+                fling.stop();
+                wheelGlide.stop();
+                recent = [];
+            } else if (phase === Qt.ScrollEnd) {
+                fingersUp.stop();
+                startFling();
+            } else {
+                fling.stop();
+                wheelGlide.stop();
+                const dy = -e.angleDelta.y / 12;    // = the touchpad's pixels, unrounded
+                contentY = clampY(contentY + dy);
+                recent = recent.concat([[Date.now(), dy]]).slice(-16);
+                fingersUp.restart();
             }
+            e.accepted = true;
         }
 
         Loader {
@@ -203,6 +239,7 @@ FloatingWindow {
             })[Settings.section] ?? aboutPage
             onSourceComponentChanged: flick.contentY = 0
         }
+    }
     }
 
     // ---------- sections ----------
@@ -300,7 +337,7 @@ FloatingWindow {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 secondary: true
-                text: "Every blurred surface uses one of two glass materials. Light is bright and colorful, like the launcher's search bar; dark is calmer and easier to read over anything, like its results. Changes show up live everywhere. The preview runs niri's own blur inside this window; drag its cards around."
+                text: "Every blurred surface uses one of three glass materials. Light is bright and colorful, like the launcher's search bar; dark is calmer and easier to read over anything, like its results; background is the wide soft blur behind a panel, like the control center's. Changes show up live everywhere. The preview runs niri's own blur inside this window; drag its cards around."
             }
             // Preview: both materials over a test background (drag the cards).
             // Sticky: it stays at the top of the view while the sliders
@@ -319,8 +356,16 @@ FloatingWindow {
             }
             Row {
                 spacing: 8
-                Chip { icon: "light_mode"; text: "Light glass"; selected: gp.editing === "light"; onClicked: gp.editing = "light" }
-                Chip { icon: "dark_mode"; text: "Dark glass"; selected: gp.editing === "dark"; onClicked: gp.editing = "dark" }
+                Repeater {
+                    model: Materials.names
+                    Chip {
+                        required property var modelData
+                        icon: modelData[2]
+                        text: modelData[1] + " glass"
+                        selected: gp.editing === modelData[0]
+                        onClicked: gp.editing = modelData[0]
+                    }
+                }
             }
 
             Group { title: "Blur" }
@@ -357,7 +402,7 @@ FloatingWindow {
             MatSliderRow { mat: gp.editing; key: "rimBottom"; title: "Bottom edge"; from: 0; to: 1; percent: true }
             MatSliderRow { mat: gp.editing; key: "sheen"; title: "Sheen"; subtitleNote: "a white wash down from the top"; from: 0; to: 0.4; percent: true; offAt: 0 }
             ButtonRow {
-                title: "Reset " + (gp.editing === "light" ? "light" : "dark") + " glass"
+                title: "Reset " + gp.editing + " glass"
                 subtitle: "Back to the built-in values"
                 button: "Reset"
                 onClicked: Materials.reset(gp.editing)
@@ -367,6 +412,7 @@ FloatingWindow {
             Repeater {
                 model: Materials.surfaceNames
                 Card {
+                    id: usedRow
                     required property var modelData
                     title: modelData[1]
                     Row {
@@ -380,8 +426,15 @@ FloatingWindow {
                             onClicked: Materials.setRim(modelData[0], !Materials.rimOn(modelData[0]))
                         }
                         Item { width: 10; height: 1; visible: modelData[2] }
-                        Chip { text: "Light"; selected: Materials.surfaces[modelData[0]] === "light"; onClicked: Materials.setSurface(modelData[0], "light") }
-                        Chip { text: "Dark"; selected: Materials.surfaces[modelData[0]] === "dark"; onClicked: Materials.setSurface(modelData[0], "dark") }
+                        Repeater {
+                            model: Materials.names
+                            Chip {
+                                required property var modelData
+                                text: modelData[1]
+                                selected: Materials.surfaces[usedRow.modelData[0]] === modelData[0]
+                                onClicked: Materials.setSurface(usedRow.modelData[0], modelData[0])
+                            }
+                        }
                     }
                 }
             }

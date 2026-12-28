@@ -4,7 +4,7 @@ import QtQuick.Window
 import "../components"
 import "../services"
 
-// Settings > Glass's preview: a light and a dark glass card over a test
+// Settings > Glass's preview: a light, a dark and a background glass card over a test
 // background (rainbow, stripes, text, the wallpaper, white), inside the
 // window. niri can't blur inside our own window, so each card redoes its
 // material here the way niri does: its dual Kawase blur (same shaders,
@@ -139,7 +139,8 @@ Rectangle {
         id: card
         required property string material
         readonly property var m: Materials.of(material)
-        width: Math.round((stage.width - 72) / 2)
+        readonly property var info: Materials.names.find(n => n[0] === material) ?? ["", "", ""]
+        width: Math.round((stage.width - 16 * 4) / 3)
         height: 172
 
         // niri's blur, step for step (render_helpers/blur.rs): radius ->
@@ -204,18 +205,19 @@ Rectangle {
                     color: Colors.primary
                     MaterialIcon {
                         anchors.centerIn: parent
-                        icon: card.material === "light" ? "light_mode" : "dark_mode"
+                        icon: card.info[2]
                         size: 17; fill: 1; color: Colors.primaryText
                     }
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    Label { text: card.material === "light" ? "Light glass" : "Dark glass" }
-                    Label { text: "Some secondary text"; secondary: true }
+                    width: card.width - 36 - 40
+                    Label { width: parent.width; text: card.info[1] }
+                    Label { width: parent.width; text: "Secondary text"; secondary: true }
                 }
             }
             Repeater {
-                model: [["apps", "A row", false], ["search", "Highlighted row", true]]
+                model: [["apps", "A row", false], ["search", "Selected", true]]
                 Rectangle {
                     required property var modelData
                     width: parent.width
@@ -227,7 +229,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 10
                         MaterialIcon { icon: parent.parent.modelData[0]; size: 18; color: Colors.surfaceText }
-                        Label { anchors.verticalCenter: parent.verticalCenter; text: parent.parent.modelData[1] }
+                        Label { anchors.verticalCenter: parent.verticalCenter; width: card.width - 36 - 48; text: parent.parent.modelData[1] }
                     }
                 }
             }
@@ -278,6 +280,7 @@ Rectangle {
         }
     }
 
-    Card { material: "light"; x: 24; y: 16 }
-    Card { material: "dark"; x: stage.width - width - 24; y: 16 }
+    Card { material: "light"; x: 16; y: 16 }
+    Card { material: "dark"; x: Math.round((stage.width - width) / 2); y: 16 }
+    Card { material: "background"; x: stage.width - width - 16; y: 16 }
 }

@@ -3,7 +3,8 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Glass materials: two named recipes, "light" and "dark", that every
+// Glass materials: three named recipes, "light", "dark" and "background"
+// (big feathered blurs behind a panel, like the control center's), that every
 // blurred surface picks from instead of tuning its own numbers (like
 // Apple's thin/thick materials or Windows' Acrylic).
 //
@@ -32,8 +33,13 @@ Singleton {
             tint: "grey", tintOpacity: 0.7, outline: 0.5,
             rimWidth: 0, rimTop: 0.3, rimBottom: 0.15, sheen: 0.04,
         },
+        background: {
+            radius: 24, saturation: 1.8, maxBrightness: 1, minBrightness: 0, noise: 0,
+            tint: "white", tintOpacity: 0, outline: 0,
+            rimWidth: 0, rimTop: 0.3, rimBottom: 0.15, sheen: 0,
+        },
         surfaces: {
-            launcher: "light", results: "dark", cc: "light", tiles: "dark",
+            launcher: "light", results: "dark", cc: "background", tiles: "dark",
             popouts: "dark", notifs: "dark", overlays: "dark",
             terminal: "dark", settings: "dark", firefox: "light",
         },
@@ -55,11 +61,13 @@ Singleton {
         ["settings", "Settings app", false],
         ["firefox", "Firefox", false],
     ]
+    readonly property var names: [["light", "Light", "light_mode"], ["dark", "Dark", "dark_mode"], ["background", "Background", "blur_on"]]
     readonly property var tints: [["grey", "Grey"], ["black", "Black"], ["white", "White"], ["accent", "Accent"]]
 
     property var saved: ({})        // settings.json's "materials"
     readonly property var light: Object.assign({}, defaults.light, saved.light ?? {})
     readonly property var dark: Object.assign({}, defaults.dark, saved.dark ?? {})
+    readonly property var background: Object.assign({}, defaults.background, saved.background ?? {})
     readonly property var surfaces: Object.assign({}, defaults.surfaces, saved.surfaces ?? {})
     readonly property real terminalOpacity: saved.terminalOpacity ?? defaults.terminalOpacity
 
@@ -68,7 +76,7 @@ Singleton {
     readonly property var rims: saved.rims ?? {}
     function rimOn(surface) { return rims[surface] !== false; }
 
-    function of(name) { return name === "light" ? light : dark; }
+    function of(name) { return name === "light" ? light : name === "background" ? background : dark; }
     // The recipe a surface uses (`surface` = a key of `surfaces`).
     function forSurface(surface) { return of(surfaces[surface] ?? "dark"); }
     function tintColor(m) {
@@ -80,7 +88,7 @@ Singleton {
         }
     }
 
-    // Change one value of a recipe ("light"/"dark"), or `surfaces` /
+    // Change one value of a recipe ("light"/"dark"/"background"), or `surfaces` /
     // `terminalOpacity` (mat = ""), and save it soon (dragging a slider
     // writes ~10 times a second, not on every move).
     function set(mat, key, value) {
