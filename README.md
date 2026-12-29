@@ -1,6 +1,33 @@
-# dotfiles
+# brent-rice
 
 niri (scrollable-tiling Wayland compositor) set up alongside KDE Plasma on Fedora.
+
+## You need the niri fork
+
+This config uses settings and actions that stock niri doesn't have, so with Fedora's
+niri, `config.kdl` won't validate and parts of the shell won't work. Build the fork:
+
+```sh
+git clone -b mine https://github.com/brtboi/niri ~/src/niri
+cd ~/src/niri && cargo build --release
+install -Dm755 target/release/niri ~/.local/bin/niri
+```
+
+What the fork adds:
+
+- **Glass blur:** `background-effect` options for the frosted panels:
+  feather, min/max-brightness, blur-passes/blur-offset, rounded per-piece regions,
+  and blur kept through animations.
+- **Screen magnifier:** toggle-magnifier, magnifier-zoom-in/out, and a MagnifierChanged event.
+- **TouchpadHoldStarted event:** resting fingers on the touchpad stops scroll momentum in Qt apps.
+- **Monitors:** the pointer crosses between monitors by their physical position, and
+  windows slide across when moved to another monitor.
+- **Window motion:** windows are carried across workspaces, columns shrink and shake
+  when reordered, and windows lift while being dragged.
+
+`niri.service` starts it through `niri/scripts/niri-launch.sh`, which uses
+`~/.local/bin/niri` if it's there, else Fedora's `/usr/bin/niri`. To fall back to stock
+niri without deleting anything, run `touch ~/.local/state/niri-stock`.
 
 ## Install
 
@@ -24,6 +51,9 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 | `keyd/default.conf`  | Caps nav layer + "tap Super" → launcher (`./install.sh --keyd`) |
 | `quickshell`        | bar, launcher, control center, notifications, lock screen |
 | `kitty`, `yazi`      | terminal, file manager (Mod+Y)                          |
+| `niri/scripts/mouse-button.py` | Logitech M720 thumb button (see below)        |
+| `niri/scripts/auto-timezone.py` | sets the time zone from location            |
+| `system/`            | polkit rule + geoclue entry for auto time zone (copy into /etc once) |
 | `waybar`, `fuzzel`   | old bar and launcher, kept as a fallback                |
 
 ## Key bindings (Super+/ shows them on screen)
@@ -64,7 +94,26 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 | Super+Alt+L | lock |
 | Super+Shift+E | log out |
 
+## Mouse thumb button (Logitech M720)
+
+`niri/scripts/mouse-button.py` talks HID++ to the mouse directly (no Logi app; disable
+Open Logi's agent if it's installed, it grabs the mouse).
+
+| gesture | action |
+|---------|--------|
+| click | overview |
+| hold + scroll up/down | window-or-workspace up/down |
+| hold + tilt wheel left/right | column left/right |
+| hold + move sideways | volume |
+| hold + move up, let go | launcher |
+| hold + move down, let go | close window |
+
 ## Notes
+
+- Auto time zone needs `libgweather4` plus the files in `system/`:
+  `sudo install -m644 system/polkit/50-timezone.rules /etc/polkit-1/rules.d/` and
+  `sudo install -Dm644 system/geoclue/90-auto-timezone.conf /etc/geoclue/conf.d/`.
+  Without them, pick a zone in Settings > Date & time.
 
 - Wallpaper & theme: put images in `~/Pictures/Wallpapers` and pick with
   Super+Shift+W. the shell draws it (`overlays/WallpaperLayer.qml`, so switching
