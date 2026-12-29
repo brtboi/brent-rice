@@ -1,6 +1,26 @@
 # brent-rice
 
-niri (scrollable-tiling Wayland compositor) set up alongside KDE Plasma on Fedora.
+A niri (scrollable-tiling Wayland compositor) desktop on Fedora, with a custom
+Quickshell shell and a patched niri.
+
+- **Frosted glass everywhere:** the bar, launcher, control center and menus blur
+  what's behind them, and the colors follow your wallpaper (matugen).
+- **Launcher:** apps, settings, calculator and unit math, all from a tap of Super.
+- **Control center:** Wi-Fi, Bluetooth, sound per app, display, power, KDE Connect.
+- **Bar:** workspaces, window pills (right-click menu, middle-click close), now playing
+  with a live spectrum, mic and camera privacy indicators, tray, notifications.
+- **Settings app (Super+I):** network, display arrangement, mouse & touchpad, keyboard,
+  fonts, date & time and more, without leaving niri.
+- **Wallpaper picker and editor:** crop, brightness, warmth and so on, with undo; the
+  whole shell recolors when it's set.
+- **Snipping tool, clipboard history, emoji & symbol picker, and a shortcut viewer**
+  (Super+/) that shows what's free while you hold modifiers.
+- **Window snapping:** halves, thirds and quarters on Super+Shift+arrows, with the
+  neighbour filling the rest.
+- **Mouse thumb button:** the Logitech M720's side button works like a Windows key,
+  with gestures for volume, launcher and close.
+- **Automatic time zone** from your location, so the clock follows you when you travel.
+- **Lock screen, notifications and a force-quit dialog**, all drawn by the shell.
 
 ## You need the niri fork
 
@@ -36,9 +56,8 @@ niri without deleting anything, run `touch ~/.local/state/niri-stock`.
 ./install.sh              # symlink only
 ```
 
-Log out, pick **niri** from the session menu on the login screen. KDE (Plasma) is untouched
-and still selectable. Everything niri launches (Quickshell, swayidle…) is started from
-`niri/config.kdl` via `spawn-at-startup`, so none of it runs inside Plasma.
+Log out and pick **niri** from the session menu on the login screen. Everything
+(Quickshell, swayidle…) is started from `niri/config.kdl` via `spawn-at-startup`.
 
 ## Layout
 
