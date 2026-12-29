@@ -148,6 +148,12 @@ Singleton {
     property real magnifierZoom: 0
     readonly property bool magnifierOn: magnifierZoom > 0
     signal touchpadHold()
+    // Screencasts (niri's own list): [{ stream_id, session_id, kind,
+    // target, is_active, pid, pw_node_id }]. Used by the privacy indicator.
+    property var casts: []
+    function stopCast(c) {
+        Quickshell.execDetached(["niri", "msg", "action", "stop-cast", "--session-id", String(c.session_id)]);
+    }
     function toggleMagnifier() { Quickshell.execDetached(["niri", "msg", "action", "toggle-magnifier"]); }
 
     function handle(ev) {
@@ -208,6 +214,13 @@ Singleton {
             windows = m;
         } else if (ev.WindowFocusChanged) {
             setFocus(ev.WindowFocusChanged.id ?? null);
+        } else if (ev.CastsChanged) {
+            casts = ev.CastsChanged.casts;
+        } else if (ev.CastStartedOrChanged) {
+            const c = ev.CastStartedOrChanged.cast;
+            casts = casts.filter(o => o.stream_id !== c.stream_id).concat([c]);
+        } else if (ev.CastStopped) {
+            casts = casts.filter(o => o.stream_id !== ev.CastStopped.stream_id);
         } else if (ev.MagnifierChanged) {
             magnifierZoom = ev.MagnifierChanged.zoom ?? 0;
         } else if (ev.TouchpadHoldStarted) {

@@ -13,6 +13,7 @@ Pill {
 
     readonly property color micColor: "#ffb74d"
     readonly property color camColor: "#81c784"
+    readonly property color screenColor: "#64b5f6"
     property string screenName
     readonly property bool pinned: Ui.popout === "privacy" && Ui.popoutOutput === screenName
 
@@ -34,6 +35,13 @@ Pill {
         fill: 1
         size: 16
         color: root.camColor
+    }
+    MaterialIcon {
+        visible: Privacy.screenActive
+        icon: "screen_share"
+        fill: 1
+        size: 16
+        color: root.screenColor
     }
 
     MouseArea {
@@ -60,12 +68,13 @@ Pill {
             spacing: 6
 
             Repeater {
-                model: Privacy.mic.concat(Privacy.camera)
+                model: Privacy.mic.concat(Privacy.camera, Privacy.screen)
 
                 Item {
                     id: row
                     required property var modelData
                     readonly property bool isMic: modelData.kind === "mic"
+                    readonly property bool isScreen: modelData.kind === "screen"
                     readonly property bool muted: modelData.node?.audio?.muted ?? false
                     width: parent.width
                     height: 40
@@ -86,15 +95,15 @@ Pill {
                         Row {
                             spacing: 4
                             MaterialIcon {
-                                icon: row.isMic ? (row.muted ? "mic_off" : "mic") : "videocam"
+                                icon: row.isMic ? (row.muted ? "mic_off" : "mic") : row.isScreen ? "screen_share" : "videocam"
                                 fill: 1
                                 size: 13
-                                color: row.isMic ? (row.muted ? Colors.surfaceVariantText : root.micColor) : root.camColor
+                                color: row.isMic ? (row.muted ? Colors.surfaceVariantText : root.micColor) : row.isScreen ? root.screenColor : root.camColor
                             }
                             Label {
                                 secondary: true
                                 font.pixelSize: Theme.fontSize - 2
-                                text: row.isMic ? (row.muted ? "Microphone muted" : "Using microphone") : "Using camera"
+                                text: row.isMic ? (row.muted ? "Microphone muted" : "Using microphone") : row.isScreen ? row.modelData.what : "Using camera"
                             }
                         }
                     }
@@ -114,7 +123,7 @@ Pill {
                         IconButton {
                             visible: Privacy.canQuit(row.modelData)
                             size: 30
-                            icon: "close"
+                            icon: row.isScreen && row.modelData.cast?.kind === "PipeWire" ? "stop_screen_share" : "close"
                             onClicked: Privacy.quit(row.modelData)
                         }
                     }
