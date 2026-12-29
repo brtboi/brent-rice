@@ -8,7 +8,7 @@ Quickshell shell and a patched niri.
 - **Launcher:** apps, settings, calculator and unit math, all from a tap of Super.
 - **Control center:** Wi-Fi, Bluetooth, sound per app, display, power, KDE Connect.
 - **Bar:** workspaces, window pills (right-click menu, middle-click close), now playing
-  with a live spectrum, mic and camera privacy indicators, tray, notifications.
+  with a live spectrum, mic, camera and screen-sharing privacy indicators, tray, notifications.
 - **Settings app (Super+I):** network, display arrangement, mouse & touchpad, keyboard,
   fonts, date & time and more, without leaving niri.
 - **Wallpaper picker and editor:** crop, brightness, warmth and so on, with undo; the
