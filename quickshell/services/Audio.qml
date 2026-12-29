@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import QtQuick
 
@@ -14,7 +15,7 @@ Singleton {
     // discovered automatically on shared networks) belong to other people's
     // devices, so they're left out.
     readonly property var sinks: Pipewire.nodes.values
-        .filter(n => n.isSink && !n.isStream && n.audio && !isNetwork(n))
+        .filter(n => n.isSink && !n.isStream && n.audio && !isNetwork(n) && plugged(n))
         .sort((a, b) => (b === Pipewire.defaultAudioSink) - (a === Pipewire.defaultAudioSink))
 
     // Node properties (app name, media.class...) are only filled in for
@@ -25,7 +26,51 @@ Singleton {
 
     // Microphones / inputs (not monitors of outputs).
     readonly property var sources: Pipewire.nodes.values
-        .filter(n => !n.isStream && !n.isSink && n.audio)
+        .filter(n => !n.isStream && !n.isSink && n.audio && plugged(n))
+
+    // Built-in sound cards list every jack whether or not anything is in
+    // it (three HDMI outputs, a headset mic). Their port says "not
+    // available" while nothing is plugged in, so those are left out; the
+    // current default always stays so it can be seen and changed.
+    property var unplugged: ({})
+    function plugged(n) {
+        return !unplugged[n.name] || n === Pipewire.defaultAudioSink || n === Pipewire.defaultAudioSource;
+    }
+    Process {
+        id: ports
+        command: ["sh", "-c", "pactl -f json list sinks; echo; pactl -f json list sources"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = {};
+                for (const line of text.split("\n")) {
+                    if (!line.trim()) continue;
+                    try {
+                        for (const d of JSON.parse(line)) {
+                            const port = (d.ports ?? []).find(p => p.name === d.active_port);
+                            if (port?.availability === "not available") out[d.name] = true;
+                        }
+                    } catch (e) {}
+                }
+                root.unplugged = out;
+            }
+        }
+    }
+    Timer { id: portsLater; interval: 250; onTriggered: ports.running = true }
+    // Jacks plugged or pulled show up as card/sink/source changes.
+    Process {
+        id: subscribe
+        running: true
+        command: ["pactl", "subscribe"]
+        stdout: SplitParser {
+            onRead: line => { if (/ on (card|sink|source) /.test(line)) portsLater.restart(); }
+        }
+        onExited: subscribeAgain.start()
+    }
+    Timer {
+        id: subscribeAgain; interval: 5000
+        onTriggered: { subscribe.running = true; ports.running = true; }
+    }
+    Component.onCompleted: ports.running = true
 
     // Apps currently playing sound (one entry per stream).
     readonly property var apps: streams.filter(n => cls(n) === "Stream/Output/Audio" && n.audio)
