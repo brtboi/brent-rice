@@ -184,7 +184,7 @@ ColumnLayout {
                 }
 
                 Repeater {
-                    model: Audio.sources.length > 1 ? Audio.sources : []
+                    model: Audio.sources
 
                     ListRow {
                         required property var modelData
