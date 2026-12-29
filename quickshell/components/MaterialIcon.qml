@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import "../services"
 
 // A Material Symbols Rounded glyph, addressed by ligature name ("wifi",
@@ -29,9 +30,30 @@ Item {
     // device pixel at 1.75x). Centered means centered.
     anchors.alignWhenCentered: false
 
+    // Filled icons (the system renderer) land on whole device pixels, outlined
+    // ones (Qt's) exactly where they are: at a fractional spot, filling an
+    // icon in (selected, open) would nudge it sideways. So both get put on
+    // the pixel grid: `snap` is the nudge that lands the glyph on a whole
+    // device pixel, worked out when the icon's place or fill changes.
+    readonly property real baseX: (width - size) / 2
+    readonly property real baseY: (height - size) / 2 - size * 0.1
+    property point snap: Qt.point(0, 0)
+    function resnap() {
+        const dpr = Screen.devicePixelRatio || 1;
+        const p = mapToItem(null, baseX, baseY);
+        snap = Qt.point(Math.round(p.x * dpr) / dpr - p.x, Math.round(p.y * dpr) / dpr - p.y);
+    }
+    Component.onCompleted: Qt.callLater(resnap)
+    onFillChanged: resnap()
+    onXChanged: Qt.callLater(resnap)
+    onYChanged: Qt.callLater(resnap)
+    onWidthChanged: Qt.callLater(resnap)
+    onHeightChanged: Qt.callLater(resnap)
+    onVisibleChanged: if (visible) Qt.callLater(resnap)
+
     Text {
-        x: (root.width - root.size) / 2
-        y: (root.height - root.size) / 2 - root.size * 0.1
+        x: root.baseX + root.snap.x
+        y: root.baseY + root.snap.y
         width: root.size
         height: root.size * 1.2
         text: root.icon
