@@ -108,11 +108,11 @@ binds {
     // Screen magnifier (our niri fork; also the control center's Magnifier
     // button): a zoomed box around the pointer. Through `niri msg` so this
     // file still loads on a niri without the action.
-    Mod+Alt+M repeat=false hotkey-overlay-title="Screen magnifier on/off" { spawn "niri" "msg" "action" "toggle-magnifier"; }
-    Mod+Alt+Equal hotkey-overlay-title="Magnifier: zoom in"  { spawn "niri" "msg" "action" "magnifier-zoom-in"; }
-    Mod+Alt+Minus hotkey-overlay-title="Magnifier: zoom out" { spawn "niri" "msg" "action" "magnifier-zoom-out"; }
-    Mod+Alt+WheelScrollUp allow-inhibiting=false cooldown-ms=60   hotkey-overlay-title=null { spawn "niri" "msg" "action" "magnifier-zoom-in"; }
-    Mod+Alt+WheelScrollDown allow-inhibiting=false cooldown-ms=60 hotkey-overlay-title=null { spawn "niri" "msg" "action" "magnifier-zoom-out"; }
+    Mod+Alt+M repeat=false hotkey-overlay-title="Screen magnifier on/off" { toggle-magnifier; }
+    Mod+Alt+Equal hotkey-overlay-title="Magnifier: zoom in"  { magnifier-zoom-in; }
+    Mod+Alt+Minus hotkey-overlay-title="Magnifier: zoom out" { magnifier-zoom-out; }
+    Mod+Alt+WheelScrollUp allow-inhibiting=false cooldown-ms=60   hotkey-overlay-title=null { magnifier-zoom-in; }
+    Mod+Alt+WheelScrollDown allow-inhibiting=false cooldown-ms=60 hotkey-overlay-title=null { magnifier-zoom-out; }
     Mod+WheelScrollDown allow-inhibiting=false cooldown-ms=150 { focus-workspace-down; }
     Mod+WheelScrollUp allow-inhibiting=false   cooldown-ms=150 { focus-workspace-up; }
     Mod+WheelScrollRight allow-inhibiting=false { focus-column-right; }
