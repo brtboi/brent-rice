@@ -41,6 +41,9 @@ ln -sfn "$DIR/yazi/yazi.desktop" "$HOME/.local/share/applications/yazi.desktop"
 for f in com.microsoft.VSCode.desktop com.slack.Slack.desktop; do
     ln -sfn "$DIR/applications/$f" "$HOME/.local/share/applications/$f"
 done
+# Default browser: links from other apps open in Firefox on this workspace.
+ln -sfn "$DIR/applications/firefox-here.desktop" "$HOME/.local/share/applications/firefox-here.desktop"
+xdg-settings set default-web-browser firefox-here.desktop 2>/dev/null
 mkdir -p "$HOME/.var/app/com.discordapp.Discord/config"
 cp "$DIR/applications/discord-flags.conf" "$HOME/.var/app/com.discordapp.Discord/config/discord-flags.conf"
 # fcitx5 add-on: typing ( [ { " ' ` with text selected wraps it (needs

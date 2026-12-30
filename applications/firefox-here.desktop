@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox (this workspace)
+Comment=Opens links in the Firefox window on the current niri workspace (niri/scripts/browser-here.py)
+Icon=org.mozilla.firefox
+Exec=sh -c 'exec "$HOME/.config/niri/scripts/browser-here.py" "$@"' sh %U
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+NoDisplay=true
+StartupNotify=false
