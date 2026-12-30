@@ -20,7 +20,7 @@ Pill {
     visible: Privacy.active || popout.shown
     padding: 9
     spacing: 4
-    color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
+    color: Materials.barPill
 
     MaterialIcon {
         visible: Privacy.micActive

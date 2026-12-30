@@ -15,6 +15,14 @@ PanelWindow {
     implicitHeight: Theme.barHeight
     color: "transparent"
     WlrLayershell.namespace: "quickshell-bar"
+
+    // niri's blur behind each pill (components/BarBlur.qml adds them);
+    // never empty (an empty region blurs the whole surface).
+    property var pillRegions: []
+    BackgroundEffect.blurRegion: Region {
+        width: 1; height: 1
+        regions: bar.pillRegions
+    }
     WlrLayershell.layer: WlrLayer.Top
     // Keyboard only while renaming a workspace inline (or for a moment
     // while the language pill switches; Ui.keyboardGrabOutput).

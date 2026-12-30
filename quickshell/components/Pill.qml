@@ -21,7 +21,7 @@ Rectangle {
     implicitHeight: Theme.pillHeight
     implicitWidth: row.implicitWidth + padding * 2
     radius: height / 2
-    color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
+    color: Materials.barPill
     border.width: 1
     border.color: Qt.alpha(Colors.outlineVariant, 0.5)
 
@@ -29,6 +29,8 @@ Rectangle {
         enabled: root.animateWidth
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
+
+    BarBlur {}
 
     MouseArea {
         anchors.fill: parent

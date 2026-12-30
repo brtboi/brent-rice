@@ -317,6 +317,15 @@ layer-rule {
         region-corner-radius 18
     }
 }
+// Bar pills (Settings > Glass > Bar): the bar blurs only behind its pills,
+// each rounded like a pill (26 px tall). Real blur, not the wallpaper.
+layer-rule {
+    match namespace="^quickshell-bar$"
+    background-effect {
+        xray false
+        region-corner-radius 13
+    }
+}
 // The launcher's results card (its own surface: LauncherPanel.qml).
 layer-rule {
     match namespace="^quickshell-launcher-results$"

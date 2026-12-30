@@ -41,7 +41,7 @@ Singleton {
         surfaces: {
             launcher: "light", results: "dark", cc: "background", tiles: "dark",
             popouts: "dark", notifs: "dark", overlays: "dark",
-            terminal: "dark", settings: "dark", firefox: "light",
+            terminal: "dark", settings: "dark", firefox: "light", bar: "dark",
         },
         terminalOpacity: 0.86,
     })
@@ -60,6 +60,7 @@ Singleton {
         ["terminal", "Terminal", false],
         ["settings", "Settings app", false],
         ["firefox", "Firefox", false],
+        ["bar", "Bar pills", false],
     ]
     readonly property var names: [["light", "Light", "light_mode"], ["dark", "Dark", "dark_mode"], ["background", "Background", "blur_on"]]
     readonly property var tints: [["grey", "Grey"], ["black", "Black"], ["white", "White"], ["accent", "Accent"]]
@@ -79,6 +80,16 @@ Singleton {
     // The launcher's grey film over light backgrounds (BrightnessFilm):
     // on unless turned off in Settings > Glass.
     readonly property bool lightFilm: saved.lightFilm !== false
+
+    // Bar pills: glass (niri's blur behind each pill, tinted by the bar's
+    // material) unless turned off in Settings > Glass, then solid.
+    readonly property bool barGlass: saved.barGlass !== false
+    function setBarGlass(on) { set("", "barGlass", on); }
+    readonly property color barPill: {
+        if (!barGlass) return Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity);
+        const m = forSurface("bar");
+        return Qt.alpha(tintColor(m), m.tintOpacity);
+    }
     function setLightFilm(on) { set("", "lightFilm", on); }
 
     function of(name) { return name === "light" ? light : name === "background" ? background : dark; }

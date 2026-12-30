@@ -414,6 +414,14 @@ FloatingWindow {
                 onClicked: Materials.reset(gp.editing)
             }
 
+            Group { title: "Bar" }
+            SwitchRow {
+                title: "Glass bar pills"
+                subtitle: "Blur behind the bar's pills, tinted by its glass (Bar pills, below); off makes them solid"
+                checked: Materials.barGlass
+                onToggled: Materials.setBarGlass(!Materials.barGlass)
+            }
+
             Group { title: "Launcher" }
             SwitchRow {
                 title: "Darken on light backgrounds"

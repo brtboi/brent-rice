@@ -21,7 +21,7 @@ Pill {
     // the rest of the bar; the label is centered in it.
     implicitWidth: Theme.pillHeight + 18
     animateWidth: false
-    color: open ? Qt.alpha(Colors.primary, 0.22) : Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
+    color: open ? Qt.alpha(Colors.primary, 0.22) : Materials.barPill
     Behavior on color { ColorAnimation { duration: 150 } }
 
     Item {

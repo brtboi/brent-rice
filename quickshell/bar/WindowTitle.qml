@@ -310,9 +310,10 @@ Item {
             clip: true
             opacity: cell.ghost ? 0 : cell.shown
             scale: 0.6 + 0.4 * cell.shown
-            color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
+            color: Materials.barPill
             border.width: 1
             border.color: Qt.alpha(Colors.outlineVariant, 0.5)
+            BarBlur { active: pill.opacity > 0.9 && pill.scale > 0.95 }
 
             // Hover / press state layer.
             Rectangle {
@@ -439,10 +440,11 @@ Item {
         height: Theme.pillHeight
         width: (Theme.pillHeight - root.iconSize) / 2 + root.iconSize + 7 + searchLabel.implicitWidth + 11
         radius: height / 2
-        color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
+        color: Materials.barPill
         border.width: 1
         border.color: Qt.alpha(Colors.outlineVariant, 0.5)
         opacity: root.searching ? 1 : 0
+        BarBlur { active: searchPill.opacity > 0.9 }
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.InOutQuad } }
 
