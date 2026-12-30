@@ -40,7 +40,7 @@ Singleton {
         },
         surfaces: {
             launcher: "light", results: "dark", cc: "background", tiles: "dark",
-            popouts: "dark", notifs: "dark", overlays: "dark",
+            popouts: "dark", notifs: "dark", overlays: "dark", dialogs: "dark",
             terminal: "dark", settings: "dark", firefox: "light", bar: "dark",
         },
         terminalOpacity: 0.86,
@@ -58,7 +58,8 @@ Singleton {
         ["notifs", "Notifications", true],
         ["tiles", "Control center tiles", true],
         ["cc", "Control center backdrop", false],
-        ["overlays", "Shortcuts, picker, force quit", true],
+        ["dialogs", "Pop-ups (force quit, close workspace)", true],
+        ["overlays", "Shortcuts, picker", true],
         // apps
         ["settings", "Settings app", false],
         ["terminal", "Terminal", false],

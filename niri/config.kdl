@@ -335,7 +335,7 @@ layer-rule {
     }
 }
 layer-rule {
-    match namespace="^quickshell-(launcher|launcher-results|cc|cc-backdrop|keys|picker|quit)$"
+    match namespace="^quickshell-(launcher|launcher-results|cc|cc-backdrop|keys|picker|quit|closews)$"
     background-effect {
         xray false
     }

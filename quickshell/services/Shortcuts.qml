@@ -194,6 +194,7 @@ Singleton {
         "snip window": "Screenshot the focused window", "keys toggle": "Show these shortcuts",
         "cc toggle": "Control center", "launcher toggle": "Launcher",
         "quit ask": "Force quit app (press twice)",
+        "closews ask": "Close workspace and its windows (press twice)",
         "wallpaper toggle": "Wallpaper picker",
         "settings toggle": "Settings",
     })
@@ -219,7 +220,7 @@ Singleton {
         if (/^(quit|toggle-keyboard-shortcuts-inhibit|power-off-monitors)|scripts\/lock/.test(action)) return "session";
         if (/^move-/.test(action)) return "move";
         if (/^focus-/.test(action) || key.startsWith("wheel")) return "navigate";
-        if (/^(close-window|maximize|fullscreen|set-column-width|set-window-height|center-|toggle-window-floating|reset-window|switch-preset)|niri-snap|column-size|"quit" "ask"/.test(action)) return "window";
+        if (/^(close-window|maximize|fullscreen|set-column-width|set-window-height|center-|toggle-window-floating|reset-window|switch-preset)|niri-snap|column-size|"quit" "ask"|"closews" "ask"/.test(action)) return "window";
         if (/^spawn "qs"|show-hotkey-overlay|toggle-overview|launcher/.test(action)) return "shell";
         if (/^spawn/.test(action)) return "apps";
         return "window";

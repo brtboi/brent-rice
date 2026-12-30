@@ -31,6 +31,7 @@ ShellRoot {
     Variants { model: Quickshell.screens; ShortcutViewer {} }
     Variants { model: Quickshell.screens; PickerPanel {} }
     Variants { model: Quickshell.screens; ForceQuitDialog {} }
+    Variants { model: Quickshell.screens; CloseWorkspaceDialog {} }
     Variants { model: Quickshell.screens; WallpaperPicker {} }
     // Created on open, destroyed on close: hiding a window (visible: false)
     // hits the Qt Wayland oldestEnteredScreen crash.

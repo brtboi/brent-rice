@@ -32,6 +32,7 @@ binds {
 
     // ---------- Close ----------
     Mod+W repeat=false hotkey-overlay-title="Close window" { close-window; }
+    Mod+Shift+W repeat=false hotkey-overlay-title="Close workspace and its windows (press twice)" { spawn "qs" "ipc" "call" "closews" "ask"; }
     Mod+Q repeat=false hotkey-overlay-title="Force quit app (press twice)" { spawn "qs" "ipc" "call" "quit" "ask"; }
 
     // ---------- Focus ----------
@@ -138,8 +139,7 @@ binds {
     Alt+Print   repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "snip" "window"; }
 
     // ---------- Wallpaper & theme ----------
-    Mod+Shift+W repeat=false hotkey-overlay-title="Wallpaper picker" { spawn "qs" "ipc" "call" "wallpaper" "toggle"; }
-    Mod+B       repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "wallpaper" "toggle"; }
+    Mod+B       repeat=false hotkey-overlay-title="Wallpaper picker" { spawn "qs" "ipc" "call" "wallpaper" "toggle"; }
 
     // ---------- Hardware keys ----------
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02+ -l 1.0"; }  // turning it up unmutes

@@ -94,7 +94,8 @@ Log out and pick **niri** from the session menu on the login screen. Everything
 | Super+Alt+Shift+1…9 | move column to workspace N |
 | Super+W | close window |
 | Super+Q | force quit the app (kills its process); press twice, anything else cancels |
-| Super+B, Super+Shift+W | wallpaper picker: ←/→ browse, E edit (↑↓ rows: brightness, contrast, saturation, warmth, crop, rotate/flip; drag/scroll to crop), Ctrl+Z/Y undo/redo, Enter sets it and recolors the shell and window border |
+| Super+Shift+W | close the workspace and all its windows (and its partner on the other monitor); asks first if it has windows, press twice |
+| Super+B | wallpaper picker: ←/→ browse, E edit (↑↓ rows: brightness, contrast, saturation, warmth, crop, rotate/flip; drag/scroll to crop), Ctrl+Z/Y undo/redo, Enter sets it and recolors the shell and window border |
 | Super+I | Settings: network, Bluetooth, sound, display, wallpaper, mouse & touchpad, keyboard, power, default apps, fonts, about (More settings → KDE System Settings) |
 | Super+Shift+T | reopen last closed app |
 | Super+D | duplicate window (new window of the app, same width, to the right) |
@@ -135,7 +136,7 @@ Open Logi's agent if it's installed, it grabs the mouse).
   Without them, pick a zone in Settings > Date & time.
 
 - Wallpaper & theme: put images in `~/Pictures/Wallpapers` and pick with
-  Super+Shift+W. the shell draws it (`overlays/WallpaperLayer.qml`, so switching
+  Super+B. the shell draws it (`overlays/WallpaperLayer.qml`, so switching
   is instant), and `niri/scripts/wallpaper.py` keeps per-screen renders (crops and the choice live in `~/.local/state/wallpaper.json`), and
   `niri/scripts/theme.py` takes colors from it with matugen (`dnf install
   matugen`) for the shell and niri's focus ring only; apps keep their own colors.

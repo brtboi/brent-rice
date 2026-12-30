@@ -270,7 +270,19 @@ SIGKILL after 1 s. Any other key, a click outside the buttons, any niri
 action, or the countdown cancels. Lone modifier presses are ignored (Super
 is still down from the first press).
 
-**Wallpaper picker** (Super+B or Super+Shift+W, "wallpaper" in the launcher;
+**Close workspace** (Super+Shift+W; `overlays/CloseWorkspaceDialog.qml`,
+`services/CloseWorkspace.qml`, `niri/scripts/close-workspace.py`). Closes
+the focused workspace and its partners on the other monitors (same index,
+as `ws-sync.py` pairs them). With windows on them, the force quit card asks
+first: the workspace's name, how many windows will close (and on how many
+monitors), one icon per app, Cancel + a red Close button; a second
+Super+Shift+W or Close does it, anything else cancels, like force quit. An
+empty workspace closes right away. The script asks every window to close
+(like Super+W), drops the names, and steps off the workspace (up, or down
+from the first), so niri removes it. Both dialogs are the "Pop-ups" glass
+surface (`quickshell-quit`, `quickshell-closews`).
+
+**Wallpaper picker** (Super+B, "wallpaper" in the launcher;
 `overlays/WallpaperPicker.qml`, `services/Wallpaper.qml`). Windows fade
 away (260 ms) to a full-screen preview of the highlighted image, drawn
 exactly as it will be set; a frosted strip of thumbnails sits at the

@@ -5,7 +5,7 @@ import QtQuick.Effects
 import "../components"
 import "../services"
 
-// The wallpaper picker (Super+Shift+W, "wallpaper" in the launcher; state
+// The wallpaper picker (Super+B, "wallpaper" in the launcher; state
 // in services/Wallpaper.qml). Windows fade away to the desktop: the whole
 // screen becomes the highlighted wallpaper, exactly as it will be set
 // (same crop), with a frosted strip of thumbnails at the bottom.

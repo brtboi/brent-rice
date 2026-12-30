@@ -135,7 +135,7 @@ MATERIAL_DEFAULTS = {
 }
 SURFACE_DEFAULTS = {
     "launcher": "light", "results": "dark", "cc": "background", "tiles": "dark",
-    "popouts": "dark", "notifs": "dark", "overlays": "dark",
+    "popouts": "dark", "notifs": "dark", "overlays": "dark", "dialogs": "dark",
     "terminal": "dark", "settings": "dark", "firefox": "light", "bar": "dark",
 }
 # How niri finds each surface: layer-surface namespaces or window matches.
@@ -146,7 +146,8 @@ SURFACES = {
     "tiles": ("layer", ['namespace="^quickshell-cc$"']),
     "popouts": ("layer", ['namespace="^quickshell-popout$"']),
     "notifs": ("layer", ['namespace="^quickshell-notifs$"']),
-    "overlays": ("layer", ['namespace="^quickshell-(keys|picker|quit)$"']),
+    "overlays": ("layer", ['namespace="^quickshell-(keys|picker)$"']),
+    "dialogs": ("layer", ['namespace="^quickshell-(quit|closews)$"']),
     "terminal": ("window", ['app-id="^kitty$"', 'app-id="^yazi$"']),
     "settings": ("window", ['app-id=r#"^org\\.quickshell$"# title="^Settings$"']),
     "firefox": ("window", ['app-id=r#"firefox$"#']),
