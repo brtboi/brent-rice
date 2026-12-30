@@ -84,6 +84,7 @@ spawn-sh-at-startup "~/.config/niri/scripts/niri-apps.py watch"  // for Super+Sh
 spawn-sh-at-startup "~/.config/niri/scripts/ws-sync.py"  // external monitor mirrors the laptop's workspaces
 spawn-sh-at-startup "~/.config/niri/scripts/auto-timezone.py"  // time zone from location (Settings > Date & time)
 spawn-sh-at-startup "~/.config/niri/scripts/mouse-button.py"  // Logitech thumb button: click = overview, hold + wheel/tilt = Super+arrows, hold + slide = volume
+spawn-sh-at-startup "~/.config/niri/scripts/window-home.py"  // new windows open on the workspace they came from (slow launches, login pages, dialogs)
 // Session: reopens last session's apps on their workspaces (columns, widths,
 // workspace names, terminal folders), then keeps it saved as it changes.
 // ~/.local/state/niri-session/session.json; see the script.
