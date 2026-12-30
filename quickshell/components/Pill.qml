@@ -47,6 +47,9 @@ Rectangle {
         Item { id: backdropItem; anchors.fill: parent }
     }
 
+    // Glass rim light (Settings > Glass > Used by > Bar pills > Rim).
+    RimLight { visible: Materials.barRim; radius: root.radius; material: Materials.forSurface("bar") }
+
     RowLayout {
         id: row
         // Left-anchored so content never re-centers while the pill resizes.

@@ -50,17 +50,19 @@ Singleton {
     // and whether it has a shape of the shell's own to draw a rim on (apps
     // and the control center's feathered backdrop don't).
     readonly property var surfaceNames: [
+        // the shell, roughly from what you see most to least
         ["launcher", "Launcher search bar", true],
         ["results", "Launcher results", true],
-        ["cc", "Control center backdrop", false],
-        ["tiles", "Control center tiles", true],
+        ["bar", "Bar pills", true],
         ["popouts", "Bar popouts", true],
         ["notifs", "Notifications", true],
+        ["tiles", "Control center tiles", true],
+        ["cc", "Control center backdrop", false],
         ["overlays", "Shortcuts, picker, force quit", true],
-        ["terminal", "Terminal", false],
+        // apps
         ["settings", "Settings app", false],
+        ["terminal", "Terminal", false],
         ["firefox", "Firefox", false],
-        ["bar", "Bar pills", false],
     ]
     readonly property var names: [["light", "Light", "light_mode"], ["dark", "Dark", "dark_mode"], ["background", "Background", "blur_on"]]
     readonly property var tints: [["grey", "Grey"], ["black", "Black"], ["white", "White"], ["accent", "Accent"]]
@@ -85,6 +87,7 @@ Singleton {
     // material) unless turned off in Settings > Glass, then solid.
     readonly property bool barGlass: saved.barGlass !== false
     function setBarGlass(on) { set("", "barGlass", on); }
+    readonly property bool barRim: barGlass && rimOn("bar") && forSurface("bar").rimWidth > 0
     readonly property color barPill: {
         if (!barGlass) return Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity);
         const m = forSurface("bar");

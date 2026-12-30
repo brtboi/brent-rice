@@ -314,6 +314,7 @@ Item {
             border.width: 1
             border.color: Qt.alpha(Colors.outlineVariant, 0.5)
             BarBlur { active: pill.opacity > 0.9 && pill.scale > 0.95 }
+            RimLight { visible: Materials.barRim; radius: pill.radius; material: Materials.forSurface("bar") }
 
             // Hover / press state layer.
             Rectangle {
@@ -445,6 +446,7 @@ Item {
         border.color: Qt.alpha(Colors.outlineVariant, 0.5)
         opacity: root.searching ? 1 : 0
         BarBlur { active: searchPill.opacity > 0.9 }
+        RimLight { visible: Materials.barRim; radius: searchPill.radius; material: Materials.forSurface("bar") }
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.InOutQuad } }
 
