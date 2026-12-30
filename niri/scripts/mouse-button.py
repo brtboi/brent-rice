@@ -50,7 +50,7 @@ ACTIONS = {
     "down": ["niri", "msg", "action", "focus-window-or-workspace-down"],
     "left": ["niri", "msg", "action", "focus-column-left"],
     "right": ["niri", "msg", "action", "focus-column-right"],
-    "vol+": ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.02+", "-l", "1.0"],
+    "vol+": ["sh", "-c", "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02+ -l 1.0"],  # up unmutes
     "vol-": ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "0.02-"],
     "launcher": ["sh", "-c", "~/.config/niri/scripts/launcher-toggle.sh"],
     "close": ["niri", "msg", "action", "close-window"],

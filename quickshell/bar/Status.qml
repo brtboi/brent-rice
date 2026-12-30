@@ -151,6 +151,7 @@ Pill {
             if (!sink?.audio) return;
             const step = w.angleDelta.y > 0 ? 0.05 : -0.05;
             sink.audio.volume = Math.max(0, Math.min(1.5, Math.round((sink.audio.volume + step) * 20) / 20));
+            if (step > 0) sink.audio.muted = false;     // turning it up unmutes
         }
     }
 
