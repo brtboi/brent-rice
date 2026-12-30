@@ -20,6 +20,12 @@ import subprocess
 import sys
 import time
 
+# Our niri fork's CLI, not Fedora's: Fedora's can't parse the fork's extra
+# events (MagnifierChanged...) and its event-stream quits on the first one.
+_fork_bin = os.path.expanduser("~/.local/bin")
+if os.path.exists(os.path.join(_fork_bin, "niri")) and _fork_bin not in os.environ.get("PATH", "").split(":"):
+    os.environ["PATH"] = _fork_bin + ":" + os.environ.get("PATH", "")
+
 STACK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "niri-closed-apps.json")
 MAX = 30
 IGNORE = {"fuzzel", "org.kde.polkit-kde-authentication-agent-1"}
