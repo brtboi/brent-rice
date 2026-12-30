@@ -6,9 +6,10 @@ local short = {
 	{ "e", "code" },
 	{ "r", "rename" },
 	{ "d", "trash" },
-	{ "y", "copy" },
+	{ "c", "copy" },
 	{ "x", "cut" },
-	{ "p", "paste" },
+	{ "v", "paste" },
+	{ "^Z", "undo" },
 	{ "a", "new" },
 	{ ".", "hidden" },
 	{ "!", "shell" },
@@ -19,16 +20,17 @@ local short = {
 local groups = {
 	{ "Open", {
 		{ "⏎", "open" }, { "⇧⏎", "open with…" }, { "e", "VS Code" },
-		{ "Alt ←/→", "back/forward" }, { "⇞/⇟", "page" },
+		{ "H/L", "back/forward" }, { "⇞/⇟", "page" },
 	} },
 	{ "Select", {
-		{ "␣", "toggle" }, { "v", "range" }, { "Ctrl+A", "all" },
+		{ "␣", "toggle" }, { "V", "range" }, { "Ctrl+A", "all" },
 		{ "Ctrl+R", "invert" }, { "Esc", "clear" },
 	} },
 	{ "Files", {
-		{ "y", "copy" }, { "x", "cut" }, { "p", "paste" }, { "P", "overwrite" },
+		{ "c", "copy" }, { "x", "cut" }, { "v", "paste" }, { "P", "overwrite" },
 		{ "d", "trash" }, { "D", "delete forever" }, { "a", "new (end /=folder)" },
-		{ "r", "rename" },
+		{ "r", "rename" }, { "^Z/^Y", "undo/redo" },
+		{ "Alt ↑/↓", "drag onto folder" }, { "Alt →/←", "drop in/move up" },
 	} },
 	{ "Find", {
 		{ "/", "find here" }, { "n/N", "next/prev" }, { "f", "filter" },
@@ -40,8 +42,8 @@ local groups = {
 		{ "gt", "trash bin" }, { "g␣", "type a path" },
 	} },
 	{ "Copy", {
-		{ "cc", "path" }, { "cd", "folder path" }, { "cf", "file name" },
-		{ "cn", "name w/o ext" },
+		{ "Cc", "path" }, { "Cd", "folder path" }, { "Cf", "file name" },
+		{ "Cn", "name w/o ext" },
 	} },
 	{ "View", {
 		{ ".", "hidden" }, { ",m/,s/,n", "sort modified/size/name" },
@@ -50,7 +52,7 @@ local groups = {
 	{ "Other", {
 		{ "tt", "new tab" }, { "1-9", "switch tab" }, { "[/]", "prev/next tab" },
 		{ "!", "shell here" }, { "T", "terminal here" }, { ";", "run command" }, { "w", "tasks" }, { "~", "all keys" },
-		{ "q", "quit" }, { "?", "fewer hints" },
+		{ "^W", "close tab" }, { "q", "quit" }, { "?", "fewer hints" },
 	} },
 }
 
