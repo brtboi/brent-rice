@@ -19,7 +19,7 @@ SUFFIX = " - Visual Studio Code"
 
 
 def vscode_window(folder):
-    name = os.path.basename(os.path.normpath(folder))
+    name = os.path.basename(os.path.abspath(folder))
     out = subprocess.run(["niri", "msg", "-j", "windows"], capture_output=True, text=True).stdout
     for w in json.loads(out or "[]"):
         title = (w.get("title") or "").lstrip("● ")
