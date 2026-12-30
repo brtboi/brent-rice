@@ -21,7 +21,8 @@ focus, to its home:
 
 Anything else stays where niri put it. Runs for the session
 (spawn-sh-at-startup in config.kdl); exits when its niri goes away.
-`--debug` logs every decision; `--dry-run` logs and moves nothing.
+Every decision is logged to $XDG_RUNTIME_DIR/window-home.log; `--debug`
+also prints them, `--dry-run` logs and moves nothing.
 """
 import fcntl
 import json
@@ -49,9 +50,22 @@ with open("/proc/stat") as f:
     BOOT = next(int(l.split()[1]) for l in f if l.startswith("btime"))
 
 
+LOG = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "window-home.log")
+
+
 def log(*a):
+    """Every decision goes to $XDG_RUNTIME_DIR/window-home.log (kept short),
+    and to stderr with --debug."""
+    line = " ".join([time.strftime("%H:%M:%S"), *map(str, a)])
     if DEBUG:
-        print(time.strftime("%H:%M:%S"), *a, file=sys.stderr, flush=True)
+        print(line, file=sys.stderr, flush=True)
+    try:
+        if os.path.exists(LOG) and os.path.getsize(LOG) > 256_000:
+            os.replace(LOG, LOG + ".1")
+        with open(LOG, "a") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
 
 
 def request(req):
@@ -114,6 +128,7 @@ def ws_at(t):
 def note_focused_ws(ws_id):
     if ws_id is not None and (not ws_hist or ws_hist[-1][1] != ws_id):
         ws_hist.append((time.time(), ws_id))
+        log(f"focus ws {ws_id}")
         cut = time.time() - SPAWN_KEEP
         while len(ws_hist) > 2 and ws_hist[1][0] < cut:
             ws_hist.pop(0)
@@ -175,7 +190,7 @@ def place(win_id):
             return
         home, why = home_of(w)
         cur = w.get("workspace_id")
-    log(f"window {win_id} {w.get('app_id')!r} on ws {cur}: home {home} ({why})")
+    log(f"window {win_id} {w.get('app_id')!r} pid {w.get('pid')} on ws {cur}: home {home} ({why})")
     if home is None or home == cur or home not in workspaces:
         return
     log(f"  -> moving to ws {home}" + (" (dry run)" if DRY else ""))
