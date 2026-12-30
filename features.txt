@@ -1,0 +1,42 @@
+big feat:
+- make kde connect look a little better lol and make notifications open to kde connect sms
+- spotify lyrics or something
+- blury clear pop ups for volume slider/brightness and stuff
+- inline reply for kde connect
+- per app volume
+- better lock screen
+- windows / shortcut menu could read shortcuts of current application too
+- better firefox select file dialogue (and perhaps better graphical file manager in general)
+- fix vlc player and ocular?
+- little big mouse gui in settings > display
+
+Visual:
+- notifications look bigger/slimmer
+- fps number in top left?
+- notification center smooth scroll and doesn't show text messages i don't think and
+    better icons and stuff idk. and multiline description weird line spacing
+- switching windows to monitor more emphasized animation like zoom in/out
+- floating windows going offthe bottom are visible in workpsace below
+- control panel still needs work
+- overflowing window viewer
+
+Fix:
+- actually turn on deep sleep (have to mess with bios)
+- moving back to workspace focuses on last used worksapce and not the workspace actuallyd riectly above
+- ALL notificaitons sohuld get darker when white background
+- windows + A control panel & search feels a tiny bit slow 
+- clicking on notifs doesn't do anything and 
+- open to browser/similar dialogu should always open to same workspace
+- meta I for settings should focus pre existing settings window instead of closing
+- settings page navigatable by arrow keys
+- vlc player as default video playback app
+- claude code sends notifications
+- clipboard history entries cut off
+
+firefox touch security key doesn't work
+opening something in firefox should default to a window in same workspace
+
+Fork:
+- more options for the blur (extra blur around text?)
+
+
