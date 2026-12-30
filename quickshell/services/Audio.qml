@@ -73,7 +73,9 @@ Singleton {
     Component.onCompleted: ports.running = true
 
     // Apps currently playing sound (one entry per stream).
-    readonly property var apps: streams.filter(n => cls(n) === "Stream/Output/Audio" && n.audio)
+    // (speech-dispatcher keeps an idle placeholder stream open; not an app.)
+    readonly property var apps: streams.filter(n => cls(n) === "Stream/Output/Audio" && n.audio
+                                                    && !/^speech-dispatcher/.test(n.name ?? ""))
 
     // Apps currently recording audio. Level meters that only watch an
     // output (stream.monitor) don't count as using the microphone.

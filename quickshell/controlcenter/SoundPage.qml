@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import QtQuick
@@ -23,6 +24,50 @@ ColumnLayout {
         Layout.leftMargin: 8
         Layout.topMargin: 2
         font.weight: Font.Bold
+    }
+
+    // Small text button at the right end of a section header ("Test").
+    component HeaderButton: Rectangle {
+        id: hb
+        property string text
+        property bool lit: false
+        signal clicked()
+        implicitWidth: hbLabel.implicitWidth + 22
+        implicitHeight: 26
+        radius: 13
+        color: lit ? Colors.primary : Colors.secondaryContainer
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: hb.lit ? Colors.primaryText : Colors.secondaryContainerText
+            opacity: hbMouse.pressed ? 0.16 : hbMouse.containsMouse ? 0.10 : 0
+        }
+        Label {
+            id: hbLabel
+            anchors.centerIn: parent
+            text: hb.text
+            color: hb.lit ? Colors.primaryText : Colors.secondaryContainerText
+            font.pixelSize: Theme.fontSize - 2
+        }
+        MouseArea { id: hbMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hb.clicked() }
+    }
+
+    // Output test: "front left", then "front right", through the current output.
+    Process {
+        id: outTest
+        command: ["sh", "-c", "d=/usr/share/sounds/freedesktop/stereo; pw-play $d/audio-channel-front-left.oga && pw-play $d/audio-channel-front-right.oga"]
+    }
+
+    // Mic test: a live level from scripts/mic-level.py while it's on.
+    property bool micTesting: false
+    property real micLevel: 0
+    onVisibleChanged: if (!visible) micTesting = false
+    Process {
+        id: micMeter
+        running: root.micTesting
+        command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellDir + "/scripts/mic-level.py", root.source?.name ?? ""]
+        stdout: SplitParser { onRead: line => root.micLevel = Number(line) || 0 }
+        onRunningChanged: if (!running) { root.micLevel = 0; root.micTesting = false; }
     }
 
     component Divider: Rectangle {
@@ -58,7 +103,16 @@ ColumnLayout {
                 anchors.margins: 6
                 spacing: 2
 
-                SectionLabel { text: "Output" }
+                RowLayout {
+                    Layout.fillWidth: true
+                    SectionLabel { text: "Output" }
+                    HeaderButton {
+                        text: outTest.running ? "Playing…" : "Test"
+                        lit: outTest.running
+                        Layout.rightMargin: 4
+                        onClicked: outTest.running = !outTest.running
+                    }
+                }
 
                 // Volume of the current output (same as the main page slider).
                 Slider {
@@ -97,7 +151,6 @@ ColumnLayout {
         // ---------- apps ----------
         Tile {
             width: parent.width
-            visible: Audio.apps.length > 0
             implicitHeight: appCol.implicitHeight + 12
 
             ColumnLayout {
@@ -109,6 +162,16 @@ ColumnLayout {
                 spacing: 4
 
                 SectionLabel { text: "Applications" }
+
+                Label {
+                    visible: Audio.apps.length === 0
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    Layout.bottomMargin: 4
+                    secondary: true
+                    font.pixelSize: Theme.fontSize - 1
+                    text: "Nothing is playing"
+                }
 
                 Repeater {
                     model: Audio.apps
@@ -169,7 +232,16 @@ ColumnLayout {
                 anchors.margins: 6
                 spacing: 4
 
-                SectionLabel { text: "Microphone" }
+                RowLayout {
+                    Layout.fillWidth: true
+                    SectionLabel { text: "Microphone" }
+                    HeaderButton {
+                        text: root.micTesting ? "Stop" : "Test"
+                        lit: root.micTesting
+                        Layout.rightMargin: 4
+                        onClicked: root.micTesting = !root.micTesting
+                    }
+                }
 
                 Slider {
                     Layout.fillWidth: true
@@ -181,6 +253,29 @@ ColumnLayout {
                     value: Math.min(1, root.source?.audio?.volume ?? 0)
                     onMoved: v => { if (root.source?.audio) { root.source.audio.volume = v; root.source.audio.muted = false; } }
                     onIconClicked: if (root.source?.audio) root.source.audio.muted = !root.source.audio.muted
+                }
+
+                // Live input level while testing (speak: it should move).
+                Item {
+                    visible: root.micTesting
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.topMargin: 2
+                    Layout.bottomMargin: 2
+                    implicitHeight: 8
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: Qt.alpha(Colors.surfaceText, 0.12)
+                    }
+                    Rectangle {
+                        height: parent.height
+                        radius: height / 2
+                        width: Math.max(height, parent.width * root.micLevel)
+                        color: (root.source?.audio?.muted ?? false) ? Colors.surfaceVariantText : Colors.primary
+                        Behavior on width { NumberAnimation { duration: 60 } }
+                    }
                 }
 
                 Repeater {
