@@ -414,6 +414,14 @@ FloatingWindow {
                 onClicked: Materials.reset(gp.editing)
             }
 
+            Group { title: "Launcher" }
+            SwitchRow {
+                title: "Darken on light backgrounds"
+                subtitle: "A grey film over the search bar when what's behind it is mostly light, so white text stays readable"
+                checked: Materials.lightFilm
+                onToggled: Materials.setLightFilm(!Materials.lightFilm)
+            }
+
             Group { title: "Used by" }
             Repeater {
                 model: Materials.surfaceNames

@@ -73,7 +73,7 @@ PanelWindow {
                 input.text = "";
                 list.currentIndex = 0;
                 win.resetPointer();
-                pillFilm.capture();
+                if (Materials.lightFilm) pillFilm.capture();
                 input.forceActiveFocus();
             }
         }
@@ -210,6 +210,7 @@ PanelWindow {
             // under it stays live).
             BrightnessFilm {
                 id: pillFilm
+                visible: Materials.lightFilm
                 anchors.fill: parent
                 screen: win.targetScreen
                 area: Qt.rect(stack.x, stack.y, stack.width, win.pillHeight)

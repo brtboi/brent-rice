@@ -76,6 +76,11 @@ Singleton {
     readonly property var rims: saved.rims ?? {}
     function rimOn(surface) { return rims[surface] !== false; }
 
+    // The launcher's grey film over light backgrounds (BrightnessFilm):
+    // on unless turned off in Settings > Glass.
+    readonly property bool lightFilm: saved.lightFilm !== false
+    function setLightFilm(on) { set("", "lightFilm", on); }
+
     function of(name) { return name === "light" ? light : name === "background" ? background : dark; }
     // The recipe a surface uses (`surface` = a key of `surfaces`).
     function forSurface(surface) { return of(surfaces[surface] ?? "dark"); }
