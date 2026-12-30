@@ -275,7 +275,7 @@ is still down from the first press).
 the focused workspace and its partners on the other monitors (same index,
 as `ws-sync.py` pairs them). With windows on them, the force quit card asks
 first: the workspace's name, how many windows will close (and on how many
-monitors), one icon per app, Cancel + a red Close button; a second
+monitors), then each window (app icon and title, the first 8), Cancel + a red Close button; a second
 Super+Shift+W or Close does it, anything else cancels, like force quit. An
 empty workspace closes right away. The script asks every window to close
 (like Super+W), drops the names, and steps off the workspace (up, or down

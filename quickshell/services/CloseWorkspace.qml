@@ -18,7 +18,7 @@ Singleton {
 
     property bool open: false
     property string output: ""
-    // Captured on the first press: { ids, name, windows, monitors, apps: [{ name, icon }] }.
+    // Captured on the first press: { ids, name, windows, monitors, list: [{ app, title, icon }] }.
     property var target: null
     property real openedAt: 0
     readonly property int timeout: 30
@@ -37,26 +37,29 @@ Singleton {
         const group = Niri.workspaces.filter(w => w.id === ws.id || (w.output !== ws.output && w.idx === ws.idx));
         const ids = group.map(w => w.id);
 
-        // One entry per app, in the order their windows sit.
-        const wins = Object.values(Niri.windows).filter(w => ids.includes(w.workspace_id));
-        const apps = [];
-        for (const w of wins) {
+        // Every window, in the order they sit (column, then row).
+        const pos = w => w.layout?.pos_in_scrolling_layout ?? [999, 999];
+        const wins = Object.values(Niri.windows)
+            .filter(w => ids.includes(w.workspace_id))
+            .sort((a, b) => ids.indexOf(a.workspace_id) - ids.indexOf(b.workspace_id)
+                            || pos(a)[0] - pos(b)[0] || pos(a)[1] - pos(b)[1]);
+        const list = wins.map(w => {
             const id = w.app_id ?? "";
-            if (apps.some(a => a.appId === id)) continue;
             const entry = id ? DesktopEntries.heuristicLookup(id) : null;
-            apps.push({
-                appId: id,
-                name: entry?.name || id || "Window",
+            const app = entry?.name || id || "Window";
+            return {
+                app: app,
+                title: w.title || app,
                 icon: Quickshell.iconPath(entry?.icon || id, "application-x-executable"),
-            });
-        }
+            };
+        });
 
         target = {
             ids: ids,
             name: ws.name || `Workspace ${ws.idx}`,
             windows: wins.length,
             monitors: group.length,
-            apps: apps,
+            list: list,
         };
         if (wins.length === 0) { run(); return; }
 

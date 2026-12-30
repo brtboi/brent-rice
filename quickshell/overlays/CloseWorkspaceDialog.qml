@@ -7,7 +7,7 @@ import "../services"
 
 // The close workspace confirmation (Super+Shift+W, see
 // services/CloseWorkspace.qml): the force quit card (ForceQuitDialog.qml)
-// naming the workspace, its window count and its apps' icons, with Cancel
+// naming the workspace and listing its windows (icon and title), with Cancel
 // and a red Close button. Super+Shift+W again (or Close) closes it; any
 // other key, a click outside the buttons, or the 30 s countdown cancels.
 //
@@ -143,18 +143,38 @@ PanelWindow {
                 }
             }
 
-            // The apps that will close.
-            Flow {
+            // The windows that will close: app icon and title, the first 8.
+            Column {
                 width: parent.width
-                spacing: 10
-                visible: (win.t?.apps ?? []).length > 0
+                spacing: 8
                 Repeater {
-                    model: (win.t?.apps ?? []).slice(0, 12)
-                    IconImage {
+                    model: (win.t?.list ?? []).slice(0, 8)
+                    Row {
                         required property var modelData
-                        implicitSize: 40
-                        source: modelData.icon
+                        width: parent.width
+                        spacing: 12
+                        IconImage {
+                            id: rowIcon
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitSize: 24
+                            source: modelData.icon
+                        }
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - rowIcon.width - 12
+                            text: modelData.title
+                            font.pixelSize: 14
+                            elide: Text.ElideRight
+                        }
                     }
+                }
+                Label {
+                    readonly property int more: (win.t?.list ?? []).length - 8
+                    visible: more > 0
+                    leftPadding: 36
+                    secondary: true
+                    font.pixelSize: 13
+                    text: `and ${more} more`
                 }
             }
 
