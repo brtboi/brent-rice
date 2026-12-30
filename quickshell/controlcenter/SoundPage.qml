@@ -52,22 +52,69 @@ ColumnLayout {
         MouseArea { id: hbMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hb.clicked() }
     }
 
-    // Output test: "front left", then "front right", through the current output.
+    // Live levels while the page is on screen: what's playing on the
+    // current output, and what the current mic hears (scripts/level.py).
+    readonly property bool live: visible && (host.isOpen ?? true)
+    property real outLevel: 0
+    property real micLevel: 0
     Process {
-        id: outTest
-        command: ["sh", "-c", "d=/usr/share/sounds/freedesktop/stereo; pw-play $d/audio-channel-front-left.oga && pw-play $d/audio-channel-front-right.oga"]
+        running: root.live
+        command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellDir + "/scripts/level.py", "sink"]
+        stdout: SplitParser { onRead: line => root.outLevel = Number(line) || 0 }
+        onRunningChanged: if (!running) root.outLevel = 0
+    }
+    Process {
+        running: root.live
+        command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellDir + "/scripts/level.py", "source"]
+        stdout: SplitParser { onRead: line => root.micLevel = Number(line) || 0 }
+        onRunningChanged: if (!running) root.micLevel = 0
     }
 
-    // Mic test: a live level from scripts/mic-level.py while it's on.
-    property bool micTesting: false
-    property real micLevel: 0
-    onVisibleChanged: if (!visible) micTesting = false
+    // Output test: a chime in the left ear, then the right (scripts/sound-test.py).
     Process {
-        id: micMeter
-        running: root.micTesting
-        command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellDir + "/scripts/mic-level.py", root.source?.name ?? ""]
-        stdout: SplitParser { onRead: line => root.micLevel = Number(line) || 0 }
-        onRunningChanged: if (!running) { root.micLevel = 0; root.micTesting = false; }
+        id: outTest
+        command: ["python3", Quickshell.shellDir + "/scripts/sound-test.py"]
+    }
+
+    // Mic test: record until Stop (or 30 s), then play it back.
+    property string micTest: "idle"     // idle | recording | playing
+    readonly property string micFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-mic-test.wav"
+    function micTestClicked() {
+        if (micTest === "idle") { micTest = "recording"; micRec.running = true; }
+        else if (micTest === "recording") micRec.running = false;
+        else micPlay.running = false;
+    }
+    Process {
+        id: micRec
+        command: ["pw-record", "-P", "{ application.name = \"Mic test\" media.name = \"Mic test\" }", root.micFile]
+        onRunningChanged: if (!running && root.micTest === "recording") { root.micTest = "playing"; micPlay.running = true; }
+    }
+    Process {
+        id: micPlay
+        command: ["pw-play", root.micFile]
+        onRunningChanged: if (!running && root.micTest === "playing") root.micTest = "idle"
+    }
+    Timer { running: root.micTest === "recording"; interval: 30000; onTriggered: micRec.running = false }
+
+    // Thin live level bar under a volume slider.
+    component LevelBar: Item {
+        id: lb
+        property real level: 0
+        property bool dim: false
+        implicitHeight: 6
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: Qt.alpha(Colors.surfaceText, 0.12)
+        }
+        Rectangle {
+            height: parent.height
+            radius: height / 2
+            width: Math.max(height, parent.width * lb.level)
+            opacity: lb.level > 0.01 ? 1 : 0
+            color: lb.dim ? Colors.surfaceVariantText : Colors.primary
+            Behavior on width { NumberAnimation { duration: 60 } }
+        }
     }
 
     component Divider: Rectangle {
@@ -129,6 +176,15 @@ ColumnLayout {
                     value: Math.min(1, sink?.audio?.volume ?? 0)
                     onMoved: v => { if (sink?.audio) { sink.audio.volume = v; sink.audio.muted = false; } }
                     onIconClicked: if (sink?.audio) sink.audio.muted = !sink.audio.muted
+                }
+
+                LevelBar {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.bottomMargin: 2
+                    level: root.outLevel
+                    dim: outVol.isMuted
                 }
 
                 Repeater {
@@ -236,10 +292,10 @@ ColumnLayout {
                     Layout.fillWidth: true
                     SectionLabel { text: "Microphone" }
                     HeaderButton {
-                        text: root.micTesting ? "Stop" : "Test"
-                        lit: root.micTesting
+                        text: ({ idle: "Test", recording: "Stop", playing: "Playing…" })[root.micTest]
+                        lit: root.micTest !== "idle"
                         Layout.rightMargin: 4
-                        onClicked: root.micTesting = !root.micTesting
+                        onClicked: root.micTestClicked()
                     }
                 }
 
@@ -255,27 +311,14 @@ ColumnLayout {
                     onIconClicked: if (root.source?.audio) root.source.audio.muted = !root.source.audio.muted
                 }
 
-                // Live input level while testing (speak: it should move).
-                Item {
-                    visible: root.micTesting
+                LevelBar {
                     Layout.fillWidth: true
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
                     Layout.topMargin: 2
                     Layout.bottomMargin: 2
-                    implicitHeight: 8
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: Qt.alpha(Colors.surfaceText, 0.12)
-                    }
-                    Rectangle {
-                        height: parent.height
-                        radius: height / 2
-                        width: Math.max(height, parent.width * root.micLevel)
-                        color: (root.source?.audio?.muted ?? false) ? Colors.surfaceVariantText : Colors.primary
-                        Behavior on width { NumberAnimation { duration: 60 } }
-                    }
+                    level: root.micLevel
+                    dim: root.source?.audio?.muted ?? false
                 }
 
                 Repeater {
