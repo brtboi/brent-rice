@@ -8,15 +8,18 @@ opens on its own (a login page, a dialog, after you've moved on), that's
 the wrong place. This watches new windows and moves each one, without
 focus, to its home:
 
-  1. You launched it (launcher, keybind: niri logs each spawn as a
-     systemd scope "app-niri-NAME-PID.scope"): the workspace you were on
-     when you launched it. Matched by the spawned process being the
-     window's process or an ancestor, or, for apps that hand the request
-     to an already running instance (`firefox --new-window`), by name
-     within a few seconds.
-  2. An app you were just using opened it (same launched process tree as
-     a window you focused in the last minute): that window's workspace.
-  3. A process started recently by something else (an app starting
+  1. You just launched it by name (launcher, keybind: niri logs each
+     spawn as a systemd scope "app-niri-NAME-PID.scope"; apps that hand
+     the request to a running instance, `firefox --new-window`): the
+     workspace you launched it from, within a few seconds.
+  2. You're using that app right now (Ctrl+N, a dialog: same launched
+     process tree as the focused window): the focused window's workspace.
+  3. You launched it and haven't used the app since (a slow start,
+     windows restored at login): the workspace you launched it from.
+     Matched by the spawned process being the window's or an ancestor.
+  4. An app you were just using opened it (same process tree as a window
+     you focused in the last minute): that window's workspace.
+  5. A process started recently by something else (an app starting
      another app): the workspace you were on when it started.
 
 Anything else stays where niri put it. Runs for the session
@@ -42,6 +45,7 @@ SPAWN_KEEP = 900        # s: how long a launch is remembered
 NAME_MATCH = 10         # s: launch-by-name only right after the launch
 APP_RECENT = 60         # s: "an app you were just using"
 STARTED_RECENT = 180    # s: "a process started recently"
+JUST_FOCUSED = 3        # s: "the window you were in" when a new one took focus
 SETTLE = 0.4            # s: wait after a window opens (the launch log can lag)
 SKIP_APPS = {"org.quickshell"}   # the shell's own windows go where it puts them
 
@@ -154,15 +158,7 @@ def home_of(w):
     now = time.time()
     pids = {p for p, _, _ in ch}
 
-    # 1. launched by you
-    for t, spid, name in reversed(spawns):
-        if spid in pids:
-            return ws_at(t), f"launched ({name})"
-    for t, spid, name in reversed(spawns):
-        if now - t <= NAME_MATCH and name not in ("sh", "bash") and name_matches(name, w.get("app_id"), ch):
-            return ws_at(t), f"launched by name ({name})"
-
-    # 2. opened by an app you were just using
+    # Other windows of the same app (same launched process tree).
     top = ch[-1][0]
     siblings = []
     for o in windows.values():
@@ -170,13 +166,39 @@ def home_of(w):
             oc = chain(o["pid"])
             if oc and oc[-1][0] == top:
                 siblings.append(o)
+
+    # 1. you just launched it by name (`firefox --new-window` from the
+    #    launcher, handed to the running Firefox): where you launched it
+    for t, spid, name in reversed(spawns):
+        if now - t <= NAME_MATCH and name not in ("sh", "bash") and name_matches(name, w.get("app_id"), ch):
+            return ws_at(t), f"launched by name ({name})"
+
+    # 2. you're in that app right now (Ctrl+N, a dialog): with the window
+    #    you're using
+    #    (niri focuses the new window as it opens, so this is the app's
+    #    window that had focus until a moment ago)
+    if siblings:
+        last = max(siblings, key=lambda o: last_focus.get(o["id"], 0))
+        if last["id"] == focused_win or now - last_focus.get(last["id"], 0) <= JUST_FOCUSED:
+            return last.get("workspace_id"), f"from its app's window you were in ({last.get('app_id')} {last['id']})"
+
+    # 3. you launched it and haven't used it since (a slow start, windows
+    #    restored at login): where you launched it. Once you've used the
+    #    app, its later windows aren't "that launch" any more.
+    for t, spid, name in reversed(spawns):
+        if spid in pids:
+            if any(last_focus.get(o["id"], 0) > t for o in siblings):
+                break
+            return ws_at(t), f"launched ({name})"
+
+    # 4. opened by an app you were just using
     if siblings:
         recent = max(siblings, key=lambda o: last_focus.get(o["id"], 0))
-        if recent["id"] == focused_win or now - last_focus.get(recent["id"], 0) <= APP_RECENT:
+        if now - last_focus.get(recent["id"], 0) <= APP_RECENT:
             return recent.get("workspace_id"), f"its app ({recent.get('app_id')})"
         return None, "its app, not used lately"
 
-    # 3. a process something else started recently
+    # 5. a process something else started recently
     start = ch[-1][2]
     if now - start <= STARTED_RECENT:
         return ws_at(start), f"started {now - start:.0f}s ago"
