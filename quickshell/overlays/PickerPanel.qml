@@ -353,6 +353,7 @@ PanelWindow {
         }
 
         // ---------- emoji / symbols grid ----------
+        SmoothScroll { anchors.fill: grid; z: 1; visible: grid.visible; flick: grid }
         ListView {
             id: grid
             visible: Picker.tab !== "clip"
@@ -525,6 +526,7 @@ PanelWindow {
                 MouseArea { id: clearMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Picker.clearClips() }
             }
 
+            SmoothScroll { anchors.fill: clipList; z: 1; flick: clipList }
             ListView {
                 id: clipList
                 y: 38
