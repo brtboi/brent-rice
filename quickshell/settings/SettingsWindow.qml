@@ -165,13 +165,12 @@ FloatingWindow {
 
     // ---------- content ----------
     // The page area. Its Flickable doesn't scroll by itself (interactive:
-    // false: Qt's own wheel scrolling is slow and swallowed every event);
-    // the wheel events go up to this item's handler instead.
-    MouseArea {
+    // false); wheel and touchpad events it doesn't use come up to this
+    // SmoothScroll (components/SmoothScroll.qml), the shell's scrolling.
+    SmoothScroll {
         id: scrollArea
         anchors { left: sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
-        acceptedButtons: Qt.NoButton      // clicks go through; only the wheel
-        onWheel: e => flick.wheel(e)
+        flick: flick
     Flickable {
         id: flick
         anchors.fill: parent
@@ -179,81 +178,6 @@ FloatingWindow {
         clip: true
         interactive: false
         boundsBehavior: Flickable.StopAtBounds
-
-        // Browser-like scrolling (Qt's own is slow; the wheel events come
-        // here from scrollArea, the Flickable doesn't scroll by itself).
-        //  - Mouse wheel (no scroll phase; it may still carry a pixelDelta,
-        //    and a hi-res wheel sends a click as several 15-unit steps):
-        //    80 px per click (120 units, ~4 lines like Firefox), smoothed
-        //    over 120 ms, no momentum; fast spins add up.
-        //  - Touchpad (begin/update/end phases): follows the fingers 1:1
-        //    (from angleDelta, which keeps the fractions pixelDelta rounds
-        //    away); new contact stops a fling at once; on lift, a short
-        //    fling that slows by 0.5 % of its speed per ms (Firefox's
-        //    apz.fling_friction is 0.2 %: a longer glide) until under
-        //    0.02 px/ms. Fingers resting on the touchpad stop it too (niri
-        //    fork's TouchpadHoldStarted: Qt can't see hold gestures).
-        readonly property real maxY: Math.max(0, contentHeight - height)
-        function clampY(y) { return Math.max(0, Math.min(maxY, y)); }
-        NumberAnimation { id: wheelGlide; target: flick; property: "contentY"; duration: 120; easing.type: Easing.OutQuad }
-        property var recent: []          // [ms, dy] of recent touchpad moves
-        property real flingV: 0          // px/ms, > 0 = toward the bottom
-        FrameAnimation {
-            id: fling
-            onTriggered: {
-                const dt = Math.min(50, frameTime * 1000);
-                const y = flick.clampY(flick.contentY + flick.flingV * dt);
-                if (y === flick.contentY) { stop(); return; }   // hit an end
-                flick.contentY = y;
-                flick.flingV *= Math.pow(1 - 0.005, dt);
-                if (Math.abs(flick.flingV) < 0.02) stop();
-            }
-        }
-        function startFling() {
-            if (recent.length === 0) return;
-            const last = recent[recent.length - 1][0];
-            const r = recent.filter(e => last - e[0] < 60);
-            recent = [];
-            if (r.length < 3) return;
-            const dt = Math.max(8, r[r.length - 1][0] - r[0][0]);
-            const v = r.slice(1).reduce((a, e) => a + e[1], 0) / dt;
-            if (Math.abs(v) < 0.3) return;
-            flingV = Math.max(-4, Math.min(4, v));
-            fling.start();
-        }
-        // Fingers resting on the touchpad stop the fling (our niri fork
-        // reports libinput hold gestures; Qt doesn't see them itself).
-        Connections {
-            target: Niri
-            function onTouchpadHold() { fling.stop(); flick.recent = []; }
-        }
-        // In case the end-of-scroll event never comes.
-        Timer { id: fingersUp; interval: 150; onTriggered: flick.startFling() }
-        function wheel(e) {
-            const phase = e.phase ?? 0;          // Qt.NoScrollPhase = mouse wheel
-            if (phase === Qt.NoScrollPhase) {
-                fling.stop();
-                const from = wheelGlide.running ? wheelGlide.to : contentY;
-                wheelGlide.stop();
-                wheelGlide.to = clampY(from - e.angleDelta.y / 120 * 80);
-                wheelGlide.start();
-            } else if (phase === Qt.ScrollBegin) {
-                fling.stop();
-                wheelGlide.stop();
-                recent = [];
-            } else if (phase === Qt.ScrollEnd) {
-                fingersUp.stop();
-                startFling();
-            } else {
-                fling.stop();
-                wheelGlide.stop();
-                const dy = -e.angleDelta.y / 12;    // = the touchpad's pixels, unrounded
-                contentY = clampY(contentY + dy);
-                recent = recent.concat([[Date.now(), dy]]).slice(-16);
-                fingersUp.restart();
-            }
-            e.accepted = true;
-        }
 
         Loader {
             id: content
@@ -1413,6 +1337,7 @@ FloatingWindow {
                     Label { anchors.verticalCenter: parent.verticalCenter; visible: !searchInput.text; secondary: true; text: "Search" }
                 }
             }
+            SmoothScroll { anchors.fill: list; z: 1; flick: list }
             ListView {
                 id: list
                 anchors.fill: parent
