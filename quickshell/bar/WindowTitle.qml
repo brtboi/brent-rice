@@ -278,6 +278,7 @@ Item {
         property bool animate: false
         property bool ghost: false
         property real pinY: 0
+        property real stripOpacity: 1
         readonly property real slideX: shift.x
         readonly property bool main: wid === focusId && !leaving
         readonly property real iconX: (Theme.pillHeight - root.iconSize) / 2
@@ -313,7 +314,7 @@ Item {
             color: Materials.barPill
             border.width: 1
             border.color: Qt.alpha(Colors.outlineVariant, 0.5)
-            BarBlur { active: pill.opacity > 0.9 && pill.scale > 0.95 }
+            BarBlur { active: pill.opacity > 0.9 && pill.scale > 0.95 && cell.stripOpacity > 0.5 }
             RimLight { visible: Materials.barRim; radius: pill.radius; material: Materials.forSurface("bar") }
 
             // Hover / press state layer.
@@ -386,6 +387,7 @@ Item {
                 animate: strip.animate
                 ghost: wid === strip.ghostId
                 pinY: wid === strip.pinId ? -strip.y : 0
+                stripOpacity: strip.opacity
             }
         }
 
@@ -597,6 +599,9 @@ Item {
 
     ParallelAnimation {
         id: swap
+        // The old row is gone once it has slid away: empty it, or its
+        // (invisible) pills keep their blur behind the bar.
+        onFinished: outgoingModel.clear()
         property real outY: 0
         property real inY: 0
         property bool slide: false
