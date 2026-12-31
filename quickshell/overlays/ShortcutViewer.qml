@@ -302,6 +302,8 @@ PanelWindow {
                 id: list
                 width: parent.width
                 height: 300
+                // On the list itself, not in contentItem: stays put while it scrolls.
+                SmoothScroll { parent: list; anchors.fill: parent; z: 1; flick: list }
                 clip: true
                 model: win.listRows
                 currentIndex: -1

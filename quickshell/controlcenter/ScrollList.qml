@@ -1,4 +1,5 @@
 import QtQuick
+import "../components"
 
 // Vertical list that caps its height and scrolls; keeps the keyboard-
 // focused row in view (rows call ensureItemVisible on focus).
@@ -16,7 +17,10 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     interactive: column.implicitHeight > maxHeight
 
-    Behavior on contentY { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    // Keyboard moves glide (ensureItemVisible); the wheel and touchpad are
+    // SmoothScroll's, the shell's scrolling.
+    Behavior on contentY { enabled: !scroller.busy; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+    SmoothScroll { id: scroller; parent: root; anchors.fill: parent; z: 1; flick: root }
 
     function ensureItemVisible(item) {
         const p = item.mapToItem(column, 0, 0);

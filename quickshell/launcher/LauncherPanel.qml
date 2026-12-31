@@ -399,6 +399,7 @@ PanelWindow {
                 radius: 22
             }
 
+            SmoothScroll { anchors.fill: list; z: 1; flick: list }
             ListView {
                 id: list
                 x: win.cardPad
