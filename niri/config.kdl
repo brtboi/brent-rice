@@ -154,6 +154,17 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 animations {
     // slowdown 2.0
+
+    // Switching workspace (fork, ~/src/niri "workspace-switch: outgoing/
+    // incoming timelines"): the old workspace slides off first, then the new
+    // one slides in, instead of both moving together. Times are fractions of
+    // duration-ms; going up mirrors it. Delete the outgoing/incoming blocks
+    // for niri's normal slide. Options: docs/wiki/Configuration:-Animations.md
+    workspace-switch {
+        duration-ms 350
+        outgoing { end 0.5; curve "ease-in-cubic"; move-y 0 -1; }
+        incoming { start 0.4; move-y 1 0; }
+    }
 }
 
 window-rule {
