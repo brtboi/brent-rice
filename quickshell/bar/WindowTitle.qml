@@ -290,7 +290,7 @@ Item {
 
         Component.onCompleted: shown = 1
         Binding on shown { when: cell.leaving; value: 0 }
-        Behavior on shown { enabled: cell.animate && !root.bulk; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
+        Behavior on shown { enabled: cell.animate && !root.bulk; NumberAnimation { id: shownAnim; duration: root.slideDur; easing.type: Easing.OutCubic } }
 
         width: (pill.width + Theme.gap) * shown
         height: Theme.pillHeight
@@ -309,7 +309,7 @@ Item {
             id: pill
             height: parent.height
             width: cell.main ? cell.iconX + root.iconSize + 7 + cell.labelW + 11 : Theme.pillHeight
-            Behavior on width { enabled: cell.animate && !root.bulk; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: cell.animate && !root.bulk; NumberAnimation { id: widthAnim; duration: root.slideDur; easing.type: Easing.OutCubic } }
             radius: height / 2
             clip: true
             opacity: cell.ghost ? 0 : cell.shown
@@ -317,7 +317,11 @@ Item {
             color: Materials.barPill
             border.width: 1
             border.color: Qt.alpha(Colors.outlineVariant, 0.5)
-            BarBlur { active: pill.opacity > 0.9 && pill.scale > 0.95 && cell.stripOpacity > 0.5 }
+            // No blur while anything in the row moves (a workspace switch, a pill
+            // growing, shrinking or sliding): it comes back once they've settled,
+            // so there's never blur where a pill isn't.
+            BarBlur { active: !root.moving && !shownAnim.running && !widthAnim.running && !slide.running
+                              && pill.opacity > 0.9 && pill.scale > 0.95 && cell.stripOpacity > 0.5 }
             RimLight { visible: Materials.barRim; radius: pill.radius; material: Materials.forSurface("bar") }
 
             // Hover / press state layer.
