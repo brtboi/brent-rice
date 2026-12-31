@@ -10,9 +10,9 @@ import "shortcodes.js" as Shortcodes
 //   qs ipc call picker emoji | symbols | clipboard | close
 //
 // Picking something closes the panel and puts it into the window you were
-// in: emoji and symbols are typed (wtype, a virtual keyboard) and also
-// copied, clipboard entries are copied and pasted (Ctrl+V, Ctrl+Shift+V
-// in terminals). Without wtype they're only copied. Esc or a click outside closes it.
+// in: emoji and symbols are typed (wtype, a virtual keyboard), clipboard
+// entries are copied and pasted (Ctrl+V, Ctrl+Shift+V in terminals).
+// Without wtype they're only copied. Esc or a click outside closes it.
 Singleton {
     id: root
 
@@ -57,12 +57,11 @@ Singleton {
 
     // ---------- putting it into the previous window ----------
     // After we close, focus goes back to that window; then wtype acts there.
-    // Copied first, so it's on the clipboard to paste again.
     function type(text) {
         hide();
         bump(text);
         Quickshell.execDetached(["sh", "-c",
-            'printf %s "$1" | wl-copy; sleep 0.2; command -v wtype >/dev/null && exec wtype -- "$1"', "sh", text]);
+            'sleep 0.2; command -v wtype >/dev/null && exec wtype -- "$1" || printf %s "$1" | wl-copy', "sh", text]);
     }
     function copy(text) {
         hide();
