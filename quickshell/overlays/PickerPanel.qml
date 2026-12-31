@@ -186,9 +186,35 @@ PanelWindow {
         width: card.width * win.scaleNow
         height: card.height * win.scaleNow
     }
+    // The panel is light glass, but each clipboard entry is dark glass:
+    // niri's blur settings are per surface, so the entries blur on their own
+    // surface underneath (clipsBlur), and are cut out of the panel's blur.
+    // Each entry adds two regions here as it's created (see its ClipBlur).
+    property var clipBlurs: []
+    property var clipHoles: []
     BackgroundEffect.blurRegion: Region {
-        Region { item: win.blurOn ? cardArea : null; radius: 22 }
+        Region {
+            item: win.blurOn ? cardArea : null
+            radius: 22
+            regions: win.clipHoles
+        }
         Region { width: 1; height: 1 }   // never empty (see DESIGN.md)
+    }
+    PanelWindow {
+        id: clipsBlur
+        screen: win.targetScreen
+        anchors { top: true; left: true }
+        implicitWidth: win.implicitWidth
+        implicitHeight: win.implicitHeight
+        mask: Region {}
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "quickshell-picker-clips"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        // 1x1 base (never empty), the entries added to it. (A base with no
+        // size of its own ignores its child regions.)
+        BackgroundEffect.blurRegion: Region { width: 1; height: 1; regions: win.clipBlurs }
     }
 
     Item {
@@ -218,7 +244,7 @@ PanelWindow {
             }
         }
 
-        Glass { anchors.fill: parent; radius: 22; surface: "overlays" }
+        Glass { anchors.fill: parent; radius: 22; surface: "picker" }
 
         // ---------- tabs (drag the panel by the empty strip beside them) ----------
         Row {
@@ -517,10 +543,49 @@ PanelWindow {
                     width: clipList.width
                     height: (modelData.image ? 120 : Math.min(84, clipText.implicitHeight)) + 24
                     radius: 14
-                    color: Qt.alpha(Colors.surfaceContainerHigh, cardMouse.containsMouse || sel ? 0.95 : 0.7)
-                    border.width: sel ? 1.5 : 0
-                    border.color: Colors.primary
-                    Behavior on color { ColorAnimation { duration: 110 } }
+                    color: "transparent"
+                    // Dark glass (the "clips" surface); its blur is on clipsBlur.
+                    Glass { anchors.fill: parent; radius: 14; surface: "clips" }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 14
+                        color: Qt.alpha(Colors.surfaceText, cardMouse.containsMouse || clipCard.sel ? 0.08 : 0)
+                        border.width: clipCard.sel ? 1.5 : 0
+                        border.color: Colors.primary
+                        Behavior on color { ColorAnimation { duration: 110 } }
+                    }
+
+                    // Where this entry is on screen, cut to the list's
+                    // scrolled view: blurred dark on clipsBlur, and a hole in
+                    // the panel's own blur.
+                    readonly property rect blurRect: {
+                        void (clipList.contentY + clipList.height + card.x + card.y + win.scaleNow + y + height);
+                        if (!win.blurOn || !clipList.visible) return Qt.rect(0, 0, 0, 0);
+                        const r = mapToItem(null, 0, 0, width, height);
+                        const v = clipList.mapToItem(null, 0, 0, clipList.width, clipList.height);
+                        const x0 = Math.max(r.x, v.x), y0 = Math.max(r.y, v.y);
+                        const x1 = Math.min(r.x + r.width, v.x + v.width), y1 = Math.min(r.y + r.height, v.y + v.height);
+                        return x1 > x0 && y1 > y0 ? Qt.rect(x0, y0, x1 - x0, y1 - y0) : Qt.rect(0, 0, 0, 0);
+                    }
+                    readonly property Region blurPart: Region {
+                        x: Math.round(clipCard.blurRect.x); y: Math.round(clipCard.blurRect.y)
+                        width: Math.round(clipCard.blurRect.width); height: Math.round(clipCard.blurRect.height)
+                        radius: 14
+                    }
+                    readonly property Region holePart: Region {
+                        intersection: Intersection.Subtract
+                        x: clipCard.blurPart.x; y: clipCard.blurPart.y
+                        width: clipCard.blurPart.width; height: clipCard.blurPart.height
+                        radius: 14
+                    }
+                    Component.onCompleted: {
+                        win.clipBlurs = win.clipBlurs.concat([blurPart]);
+                        win.clipHoles = win.clipHoles.concat([holePart]);
+                    }
+                    Component.onDestruction: {
+                        win.clipBlurs = win.clipBlurs.filter(r => r !== blurPart);
+                        win.clipHoles = win.clipHoles.filter(r => r !== holePart);
+                    }
 
                     MouseArea {
                         id: cardMouse
