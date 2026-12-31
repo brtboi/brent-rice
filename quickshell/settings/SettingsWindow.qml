@@ -38,6 +38,27 @@ FloatingWindow {
         function push(p) { Settings.section = { wifi: "network", bluetooth: "bluetooth", sound: "sound", display: "display", power: "power" }[p] ?? Settings.section; }
     }
 
+    // Clicking anywhere outside a text box (a number box, a search field)
+    // takes the focus off it, which applies what was typed. Over everything,
+    // but it only watches: the click still goes to whatever is under it.
+    Item {
+        id: unfocuser
+        anchors.fill: parent
+        z: 10000
+        TapHandler {
+            gesturePolicy: TapHandler.DragThreshold
+            grabPermissions: PointerHandler.ApprovesTakeOverByAnything
+            onPressedChanged: {
+                if (!pressed) return;
+                const f = unfocuser.Window.activeFocusItem;
+                if (!f || f.cursorPosition === undefined) return;     // not a text box
+                const p = f.mapFromItem(null, point.scenePosition.x, point.scenePosition.y);
+                if (p.x < 0 || p.y < 0 || p.x > f.width || p.y > f.height)
+                    win.contentItem.forceActiveFocus();
+            }
+        }
+    }
+
     // ---------- sidebar ----------
     Rectangle {
         id: sidebar
