@@ -297,7 +297,7 @@ FloatingWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: width * 10 / 16
                 radius: 18
-                color: Colors.fixed.surfaceContainerHigh
+                color: Qt.alpha(Colors.surfaceText, 0.08)
                 clip: true
                 Image {
                     anchors.fill: parent
@@ -395,7 +395,7 @@ FloatingWindow {
                 Layout.fillWidth: true
                 implicitHeight: preview.implicitHeight + 8
                 radius: 18
-                color: Colors.fixed.surfaceContainerHigh
+                color: Qt.alpha(Colors.surfaceText, 0.08)
                 clip: true
                 SwitchPreview {
                     id: preview
@@ -1178,7 +1178,7 @@ FloatingWindow {
         Layout.fillWidth: true
         implicitHeight: Math.max(56, texts.implicitHeight + 24)
         radius: 16
-        color: cardMouse.containsMouse ? Qt.tint(Colors.fixed.surfaceContainer, Qt.alpha(Colors.fixed.surfaceText, 0.05)) : Colors.fixed.surfaceContainer
+        color: Qt.alpha(Colors.surfaceText, cardMouse.containsMouse ? 0.12 : 0.08)   // the control center pages' card wash (controlcenter/Tile.qml)
         MouseArea {
             id: cardMouse
             anchors.fill: parent
@@ -1368,7 +1368,7 @@ FloatingWindow {
             visible: cr.expanded
             implicitHeight: Math.min(list.contentHeight + (cr.searchable ? 52 : 8), 320)
             radius: 16
-            color: Colors.fixed.surfaceContainerHigh
+            color: Qt.alpha(Colors.surfaceText, 0.08)
             clip: true
 
             Rectangle {
@@ -1378,7 +1378,7 @@ FloatingWindow {
                 width: parent.width - 16
                 height: cr.searchable ? 36 : 0
                 radius: 18
-                color: Colors.fixed.surfaceContainerHighest
+                color: Qt.alpha(Colors.surfaceText, 0.10)
                 TextInput {
                     id: searchInput
                     anchors.fill: parent
@@ -1477,7 +1477,7 @@ FloatingWindow {
         implicitWidth: chRow.implicitWidth + 32
         implicitHeight: 40
         radius: 20
-        color: selected ? Colors.secondaryContainer : Colors.fixed.surfaceContainer
+        color: selected ? Colors.secondaryContainer : Qt.alpha(Colors.surfaceText, 0.08)
         Row {
             id: chRow
             anchors.centerIn: parent

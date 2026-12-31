@@ -23,7 +23,7 @@ Rectangle {
 
     implicitHeight: 250
     radius: 16
-    color: Colors.fixed.surfaceContainer
+    color: Qt.alpha(Colors.surfaceText, 0.08)
     visible: outputs.length > 1
 
     function refresh() { query.running = true; }

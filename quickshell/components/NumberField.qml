@@ -31,7 +31,7 @@ Rectangle {
     implicitWidth: Math.max(64, input.contentWidth + unitLabel.implicitWidth + 24)
     implicitHeight: 30
     radius: 8
-    color: input.activeFocus ? Colors.fixed.surfaceContainerHighest : Colors.fixed.surfaceContainerHigh
+    color: Qt.alpha(Colors.surfaceText, input.activeFocus ? 0.14 : 0.08)
     border.width: input.activeFocus ? 1.5 : 0
     border.color: Colors.primary
 

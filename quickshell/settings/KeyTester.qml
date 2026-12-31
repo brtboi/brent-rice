@@ -90,7 +90,7 @@ FocusScope {
             width: parent.width
             height: kb.height + 28
             radius: 16
-            color: Colors.fixed.surfaceContainer
+            color: Qt.alpha(Colors.surfaceText, 0.08)
             border.width: catcher.activeFocus ? 2 : 0
             border.color: Colors.primary
 
@@ -176,7 +176,7 @@ FocusScope {
             width: parent.width
             height: 44
             radius: 14
-            color: Colors.fixed.surfaceContainerHigh
+            color: Qt.alpha(Colors.surfaceText, 0.08)
             Label {
                 anchors.left: parent.left
                 anchors.leftMargin: 16
