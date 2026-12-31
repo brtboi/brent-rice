@@ -260,6 +260,9 @@ Item {
     // a "Search" pill, as if the launcher were the focused window.
     property string screenName: ""
     readonly property bool searching: Launcher.open && Launcher.output === screenName
+    // Something in the row is still moving (the bar keeps its blur areas
+    // following the pills until it stops: Bar.qml).
+    readonly property bool moving: swap.running || reaper.running || bulkEnd.running
 
     visible: (focusedHere && win !== null) || searching || incomingModel.count > 0 || swap.running
     // Every cell carries a gap after it; the last one hangs past our edge.

@@ -19,6 +19,27 @@ PanelWindow {
     // niri's blur behind each pill (components/BarBlur.qml adds them);
     // never empty (an empty region blurs the whole surface).
     property var pillRegions: []
+    // Pills slide and reflow (window pills, workspaces): BarBlur re-measures
+    // its pill on every tick, which runs each frame for a moment after any
+    // window or workspace change, then stops.
+    property int blurTick: 0
+    function kickBlur() { blurSettle.restart(); }
+    Timer { id: blurSettle; interval: 700; onTriggered: bar.blurTick++ }   // and once more, settled
+    FrameAnimation { running: blurSettle.running || windowTitle.moving; onTriggered: bar.blurTick++ }
+    Connections {
+        target: Niri
+        function onWindowsChanged() { bar.kickBlur(); }
+        function onFocusedWindowIdChanged() { bar.kickBlur(); }
+        function onWorkspacesChanged() { bar.kickBlur(); }
+    }
+    Connections {
+        target: windowTitle
+        function onMovingChanged() { if (!windowTitle.moving) bar.blurTick++; }
+    }
+    Connections {
+        target: Launcher
+        function onOpenChanged() { bar.kickBlur(); }
+    }
     BackgroundEffect.blurRegion: Region {
         width: 1; height: 1
         regions: bar.pillRegions
@@ -83,6 +104,7 @@ PanelWindow {
     Clock { id: clock; anchors.centerIn: parent; screenName: bar.screen?.name ?? "" }
     // Focused app, just left of the clock (grows leftward).
     WindowTitle {
+        id: windowTitle
         screenName: bar.screenName
         anchors { right: clock.left; rightMargin: Theme.gap; verticalCenter: parent.verticalCenter }
     }

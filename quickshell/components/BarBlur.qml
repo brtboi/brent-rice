@@ -16,8 +16,29 @@ Item {
 
     visible: false
     readonly property var barWindow: bb.QsWindow.window
+    // Where the pill really is on the bar, worked out here rather than with
+    // Region's `item` (that follows the pill's own size, not its row
+    // reflowing around it or sliding by a transform). Re-measured on the bar
+    // window's blurTick, which runs every frame for a moment after any
+    // window/workspace change (Bar.qml), and whenever the pill or anything
+    // around it moves.
+    readonly property bool on: Materials.barGlass && bb.active && bb.target !== null && bb.target.visible
+    readonly property rect geo: {
+        const t = bb.target;
+        void (barWindow?.blurTick ?? 0);
+        if (!t || !bb.on) return Qt.rect(0, 0, 0, 0);
+        // Depend on the position of the pill and everything it sits in, so
+        // any reflow (a Row placing its cells late, a strip sliding) moves
+        // the blur too. Transforms (Translate) don't notify: blurTick covers them.
+        void (t.width + t.height);
+        for (let p = t; p; p = p.parent) void (p.x + p.y);
+        return t.mapToItem(null, 0, 0, t.width, t.height);
+    }
     readonly property Region region: Region {
-        item: Materials.barGlass && bb.active && bb.target && bb.target.visible ? bb.target : null
+        x: Math.round(bb.geo.x)
+        y: Math.round(bb.geo.y)
+        width: Math.round(bb.geo.width)
+        height: Math.round(bb.geo.height)
     }
 
     Component.onCompleted: {
