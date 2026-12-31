@@ -173,7 +173,7 @@ window-rule {
 // for the cheap wallpaper-only blur.
 window-rule {
     match app-id="^kitty$"
-    match app-id="^yazi$"   // yazi runs in kitty (kitty --class yazi, Super+Y)
+    match app-id="^yazi(-chooser)?$"   // yazi runs in kitty (kitty --class yazi, Super+Y; yazi-chooser for file dialogs)
     draw-border-with-background false
     background-effect {
         blur true
@@ -210,6 +210,15 @@ window-rule {
 window-rule {
     match app-id=r#"^org\.kde\.(polkit-kde-authentication-agent-1|kdialog)$"#
     open-floating true
+}
+
+// Open/save dialogs: yazi in kitty (portal/termfilechooser), a floating window
+// over the app that asked.
+window-rule {
+    match app-id="^yazi-chooser$"
+    open-floating true
+    default-column-width { proportion 0.6; }
+    default-window-height { proportion 0.7; }
 }
 
 // Zoom (flatpak, runs under XWayland as app-id "zoom"): the main window and

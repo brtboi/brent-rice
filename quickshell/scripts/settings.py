@@ -148,7 +148,7 @@ SURFACES = {
     "notifs": ("layer", ['namespace="^quickshell-notifs$"']),
     "overlays": ("layer", ['namespace="^quickshell-(keys|picker)$"']),
     "dialogs": ("layer", ['namespace="^quickshell-(quit|closews)$"']),
-    "terminal": ("window", ['app-id="^kitty$"', 'app-id="^yazi$"']),
+    "terminal": ("window", ['app-id="^kitty$"', 'app-id="^yazi(-chooser)?$"']),
     "settings": ("window", ['app-id=r#"^org\\.quickshell$"# title="^Settings$"']),
     "firefox": ("window", ['app-id=r#"firefox$"#']),
     "bar": ("layer", ['namespace="^quickshell-bar$"']),

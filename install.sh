@@ -39,6 +39,11 @@ mkdir -p "$HOME/.local/bin"
 ln -sfn "$DIR/yazi/yazi-open.sh" "$HOME/.local/bin/yazi-open"
 # Folders open in yazi.
 xdg-mime default yazi.desktop inode/directory
+# Open/save dialogs are yazi too, once xdg-desktop-portal-termfilechooser is
+# built and installed (see portal/niri-portals.conf).
+mkdir -p "$HOME/.config/xdg-desktop-portal"
+ln -sfn "$DIR/portal/niri-portals.conf" "$HOME/.config/xdg-desktop-portal/niri-portals.conf"
+ln -sfn "$DIR/portal/termfilechooser" "$HOME/.config/xdg-desktop-portal-termfilechooser"
 # Electron apps: launch with Wayland input-method support (fcitx5 Pinyin).
 # Desktop overrides for VS Code and Slack; Discord's Flatpak reads a flags
 # file (copied: the sandbox can't follow a symlink into ~/dotfiles).

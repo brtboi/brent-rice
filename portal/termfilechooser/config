@@ -1,0 +1,14 @@
+; xdg-desktop-portal-termfilechooser: open/save dialogs are yazi in kitty.
+; Linked to ~/.config/xdg-desktop-portal-termfilechooser by install.sh.
+; yazi-wrapper.sh ships with the portal (/usr/share/...); kitty's class
+; "yazi-chooser" makes niri float it (niri/config.kdl).
+;
+; In yazi: Enter picks the hovered file (Space to pick several first). To
+; save, yazi opens at a placeholder file with the suggested name: rename it
+; (r) or move into another folder, then Enter on it; q cancels.
+[filechooser]
+cmd=yazi-wrapper.sh
+default_dir=$HOME/Downloads
+env=TERMCMD=kitty --class yazi-chooser --title "Choose a file"
+open_mode=suggested
+save_mode=suggested
