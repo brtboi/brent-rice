@@ -15,6 +15,9 @@ Where things go:
   defaults.<kind>        xdg-mime (mimeapps.list)
   fonts.*                gsettings + GTK settings.ini + kdeglobals
   wallpaper.colors       settings.json; theme.py reads it
+  overview.*, animation.overview
+                         settings.json; settings.kdl's overview block and
+                         animations { overview-open-close }
   animation.workspace-switch
                          settings.json; written to settings.kdl as
                          animations { workspace-switch { ... } } (our niri
@@ -80,7 +83,7 @@ WS_SWITCH_DEFAULT = {
 def ws_switch_kdl(a):
     def num(v):
         return kdl_value(round(float(v), 4))
-    out = ["animations {", "    workspace-switch {",
+    out = ["    workspace-switch {",
            f"        duration-ms {int(a.get('duration-ms', 350))}"]
     if float(a.get("perspective", 1.5)) != 1.5:
         out.append(f"        perspective {num(a['perspective'])}")
@@ -101,7 +104,24 @@ def ws_switch_kdl(a):
             if v != [float(x) for x in base[k]]:
                 out.append(f"            {k} {num(v[0])} {num(v[1])}")
         out.append("        }")
-    return out + ["    }", "}"]
+    return out + ["    }"]
+
+
+# Overview (Settings > Animations). niri's defaults; workspace-gap is the fork's.
+OVERVIEW_DEFAULTS = {"overview.zoom": 0.5, "overview.workspace-gap": 0.1, "overview.shadow": True}
+OVERVIEW_ANIM_DEFAULT = {"kind": "spring", "damping-ratio": 1.0, "stiffness": 800,
+                         "duration-ms": 300, "curve": "ease-out-cubic"}
+
+
+def overview_anim_kdl(a):
+    if a.get("kind") == "easing":
+        body = [f"        duration-ms {int(a.get('duration-ms', 300))}",
+                f"        curve {json.dumps(a.get('curve', 'ease-out-cubic'))}"]
+    else:
+        # damping-ratio must be written as a float (1.0, not 1).
+        body = [f"        spring damping-ratio={float(a.get('damping-ratio', 1.0)):.3f} "
+                f"stiffness={int(a.get('stiffness', 800))} epsilon=0.0001"]
+    return ["    overview-open-close {", *body, "    }"]
 
 MIMES = {
     "browser": ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"],
@@ -165,16 +185,32 @@ def write_kdl(s, fork_options=True):
             lines += [f"        {p} {kdl_value(v)}" for p, v in sorted(props)]
             lines.append("    }")
         lines.append("}")
-    anim = s.get("animation.workspace-switch")
-    if anim and fork_options:
-        lines += [""] + ws_switch_kdl(anim)
+    ov = [k for k in OVERVIEW_DEFAULTS if k in s and (fork_options or k != "overview.workspace-gap")]
+    if ov:
+        lines += ["", "overview {"]
+        if "overview.zoom" in ov:
+            lines.append(f"    zoom {kdl_value(round(float(s['overview.zoom']), 3))}")
+        if "overview.workspace-gap" in ov:
+            lines.append(f"    workspace-gap {kdl_value(round(float(s['overview.workspace-gap']), 3))}")
+        if "overview.shadow" in ov and not s["overview.shadow"]:
+            lines += ["    workspace-shadow {", "        off", "    }"]
+        lines.append("}")
+    anim = s.get("animation.workspace-switch") if fork_options else None
+    ov_anim = s.get("animation.overview")
+    if anim or ov_anim:
+        lines += ["", "animations {"]
+        if anim:
+            lines += ws_switch_kdl(anim)
+        if ov_anim:
+            lines += overview_anim_kdl(ov_anim)
+        lines.append("}")
     text = "\n".join(lines) + "\n"
     tmp = KDL.with_name(".settings.kdl.tmp")
     tmp.write_text(text)
     tmp.replace(KDL)
     # An older niri (not our fork) rejects the whole config over an
     # option it doesn't know: leave fork-only options out then.
-    if (top or anim) and fork_options and subprocess.run(["niri", "validate", "-c", str(CONFIG)], capture_output=True).returncode != 0:
+    if (top or anim or "overview.workspace-gap" in ov) and fork_options and subprocess.run(["niri", "validate", "-c", str(CONFIG)], capture_output=True).returncode != 0:
         write_kdl(s, fork_options=False)
 
 
@@ -573,6 +609,9 @@ def get():
     vals = {**INPUT_DEFAULTS, **IDLE_DEFAULTS, "wallpaper.colors": True, "time.auto-timezone": True}
     vals.update(s)
     vals.setdefault("animation.workspace-switch", WS_SWITCH_DEFAULT)
+    for k, v in OVERVIEW_DEFAULTS.items():
+        vals.setdefault(k, v)
+    vals.setdefault("animation.overview", OVERVIEW_ANIM_DEFAULT)
     vals["animation.custom"] = "animation.workspace-switch" in s
     return {"values": vals, "defaults": defaults_info(), "fonts": fonts_info(), "about": about_info(),
             "time": time_info()}
@@ -582,6 +621,18 @@ def set_value(key, value):
     s = load()
     if key in INPUT_DEFAULTS:
         if value == INPUT_DEFAULTS[key]:
+            s.pop(key, None)
+        else:
+            s[key] = value
+        save(s)
+        write_kdl(s)
+    elif key == "overview.reset":
+        for k in [*OVERVIEW_DEFAULTS, "animation.overview"]:
+            s.pop(k, None)
+        save(s)
+        write_kdl(s)
+    elif key in OVERVIEW_DEFAULTS or key == "animation.overview":
+        if value is None or value == OVERVIEW_DEFAULTS.get(key):
             s.pop(key, None)
         else:
             s[key] = value

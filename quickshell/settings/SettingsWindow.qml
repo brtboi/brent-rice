@@ -477,7 +477,7 @@ FloatingWindow {
                     commit.restart();
                 }
             }
-            AnimSlider { title: "Length"; value: ap.a["duration-ms"] ?? 350; from: 100; to: 1500; decimals: 0; suffix: " ms"
+            AnimSlider { title: "Length"; value: ap.a["duration-ms"] ?? 350; from: 100; to: 1500; min: 50; max: 5000; decimals: 0; suffix: "ms"
                          onEdited: v => ap.setTop("duration-ms", v) }
 
             // ---- presets ----
@@ -567,6 +567,95 @@ FloatingWindow {
                 }
             }
             Timer { id: resetReload; interval: 600; onTriggered: Settings.refresh() }
+
+            // ---- overview ----
+            // Edits show at once; they go to niri when you pause (like above).
+            property var ovEdits: ({})
+            function ov(k) { return ovEdits[k] ?? Settings.values[k]; }
+            function setOv(k, v) { const n = Object.assign({}, ovEdits); n[k] = v; ovEdits = n; ovCommit.restart(); }
+            readonly property var ovAnim: ov("animation.overview") ?? ({})
+            function setOvAnim(k, v) { setOv("animation.overview", Object.assign({}, ovAnim, { [k]: v })); }
+            Timer {
+                id: ovCommit
+                interval: 350
+                onTriggered: {
+                    const e = ap.ovEdits;
+                    for (const k in e) Settings.set(k, e[k]);
+                    ap.ovEdits = {};
+                }
+            }
+
+            Header { title: "Overview"; Layout.topMargin: 24 }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                secondary: true
+                text: "Super+Tab: every workspace zoomed out."
+            }
+            AnimSlider { title: "Workspace size"; note: "how far it zooms out"; value: ap.ov("overview.zoom") ?? 0.5
+                         from: 0.1; to: 0.75; percent: true; decimals: 2; onEdited: v => ap.setOv("overview.zoom", v) }
+            AnimSlider { title: "Space between workspaces"; note: "of the screen's height; also the gap while switching"
+                         value: ap.ov("overview.workspace-gap") ?? 0.1; from: 0; to: 0.5; max: 1; percent: true; decimals: 2
+                         onEdited: v => ap.setOv("overview.workspace-gap", v) }
+            SwitchRow {
+                title: "Shadow under workspaces"
+                checked: ap.ov("overview.shadow") ?? true
+                onToggled: ap.setOv("overview.shadow", !checked)
+            }
+            Group { title: "Opening and closing" }
+            Row {
+                spacing: 8
+                Chip { text: "Spring"; icon: "waves"; selected: (ap.ovAnim.kind ?? "spring") === "spring"; onClicked: ap.setOvAnim("kind", "spring") }
+                Chip { text: "Timed"; icon: "timer"; selected: ap.ovAnim.kind === "easing"; onClicked: ap.setOvAnim("kind", "easing") }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                secondary: true
+                text: (ap.ovAnim.kind ?? "spring") === "spring"
+                    ? "A spring follows your touchpad swipe smoothly and can bounce. niri's default: no bounce, stiffness 800."
+                    : "A fixed length and curve, like the workspace switch."
+            }
+            AnimSlider { visible: (ap.ovAnim.kind ?? "spring") === "spring"; title: "Bounce"; note: "100% = none (lower bounces more)"
+                         value: ap.ovAnim["damping-ratio"] ?? 1; from: 0.1; to: 1; max: 2; percent: true; decimals: 2
+                         onEdited: v => ap.setOvAnim("damping-ratio", v) }
+            AnimSlider { visible: (ap.ovAnim.kind ?? "spring") === "spring"; title: "Stiffness"; note: "higher is faster"
+                         value: ap.ovAnim.stiffness ?? 800; from: 100; to: 2000; min: 10; max: 10000; decimals: 0
+                         onEdited: v => ap.setOvAnim("stiffness", v) }
+            AnimSlider { visible: ap.ovAnim.kind === "easing"; title: "Length"
+                         value: ap.ovAnim["duration-ms"] ?? 300; from: 100; to: 1500; min: 50; max: 5000; decimals: 0; suffix: "ms"
+                         onEdited: v => ap.setOvAnim("duration-ms", v) }
+            Card {
+                visible: ap.ovAnim.kind === "easing"
+                title: "Curve"
+                implicitHeight: ovCurveFlow.implicitHeight + 28
+                Flow {
+                    id: ovCurveFlow
+                    width: 330
+                    spacing: 6
+                    Repeater {
+                        model: Curves.names
+                        Chip {
+                            required property var modelData
+                            text: modelData[1]
+                            implicitHeight: 32
+                            selected: (ap.ovAnim.curve ?? "ease-out-cubic") === modelData[0]
+                            onClicked: ap.setOvAnim("curve", modelData[0])
+                        }
+                    }
+                }
+            }
+            ButtonRow {
+                title: "Reset overview"
+                subtitle: "niri's defaults"
+                button: "Reset"
+                onClicked: {
+                    ovCommit.stop();
+                    ap.ovEdits = {};
+                    Settings.set("overview.reset", true);   // all of them, in one go
+                    resetReload.restart();
+                }
+            }
 
         }
     }
@@ -711,13 +800,21 @@ FloatingWindow {
             Group { title: "Terminal" }
             Card {
                 title: "Terminal opacity"
-                subtitle: Math.round(Materials.terminalOpacity * 100) + "%"
+                Row {
+                spacing: 10
+                NumberField {
+                    anchors.verticalCenter: parent.verticalCenter
+                    value: Materials.terminalOpacity; percent: true; min: 0.3; max: 1
+                    onEdited: v => Materials.set("", "terminalOpacity", v)
+                }
                 Slider {
-                    width: 260
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 220
                     icon: "terminal"
                     step: 0.02
                     value: (Materials.terminalOpacity - 0.3) / 0.7
                     onMoved: v => Materials.set("", "terminalOpacity", Math.round((0.3 + v * 0.7) * 100) / 100)
+                }
                 }
             }
         }
@@ -981,14 +1078,26 @@ FloatingWindow {
         property int decimals: 0
         property string suffix: ""
         property string note: ""
+        property real min: from
+        property real max: to
+        property bool percent: false
         signal edited(real v)
-        subtitle: value.toFixed(decimals) + suffix + (note ? " · " + note : "")
-        Slider {
-            width: 260
-            icon: "tune"
-            step: 0.02
-            value: (asl.value - asl.from) / (asl.to - asl.from)
-            onMoved: v => { const k = Math.pow(10, asl.decimals); asl.edited(Math.round((asl.from + v * (asl.to - asl.from)) * k) / k); }
+        subtitle: note
+        Row {
+            spacing: 10
+            NumberField {
+                anchors.verticalCenter: parent.verticalCenter
+                value: asl.value; decimals: asl.decimals; percent: asl.percent; suffix: asl.suffix; min: asl.min; max: asl.max
+                onEdited: v => asl.edited(v)
+            }
+            Slider {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 220
+                icon: "tune"
+                step: 0.02
+                value: (asl.value - asl.from) / (asl.to - asl.from)
+                onMoved: v => { const k = Math.pow(10, asl.decimals); asl.edited(Math.round((asl.from + v * (asl.to - asl.from)) * k) / k); }
+            }
         }
     }
     // From and to of one property of the selected workspace.
@@ -1004,7 +1113,7 @@ FloatingWindow {
         property real def: 0
         readonly property var pair: pr.page.t[k] ?? [def, def]
         function fmt(v) { return percent ? Math.round(v * 100) + "%" : Math.round(v) + suffix; }
-        subtitle: fmt(pair[0]) + " → " + fmt(pair[1]) + (note ? " · " + note : "")
+        subtitle: note
         implicitHeight: pairCol.implicitHeight + 24
         Column {
             id: pairCol
@@ -1015,8 +1124,15 @@ FloatingWindow {
                     required property int index
                     spacing: 8
                     Label { anchors.verticalCenter: parent.verticalCenter; width: 34; text: index === 0 ? "From" : "To"; secondary: true; font.pixelSize: 12 }
+                    NumberField {
+                        anchors.verticalCenter: parent.verticalCenter
+                        value: pr.pair[index]; percent: pr.percent; suffix: pr.suffix
+                        min: pr.percent ? -10 : -1000; max: pr.percent ? 10 : 1000
+                        onEdited: v => pr.page.setPair(pr.k, index, v)
+                    }
                     Slider {
-                        width: 220
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 180
                         icon: index === 0 ? "first_page" : "last_page"
                         step: 0.02
                         value: (pr.pair[index] - pr.from) / (pr.to - pr.from)
@@ -1111,16 +1227,24 @@ FloatingWindow {
         property int decimals: 1
         property string suffix: ""
         readonly property real val: Settings.values[key] ?? from
-        subtitle: val.toFixed(decimals) + suffix
-        Slider {
-            width: 260
-            icon: "tune"
-            step: 0.02
-            value: (sl.val - sl.from) / (sl.to - sl.from)
-            onMoved: v => {
-                const x = sl.from + v * (sl.to - sl.from);
-                const k = Math.pow(10, sl.decimals);
-                Settings.set(sl.key, sl.decimals === 0 ? Math.round(x) : Math.round(x * k) / k);
+        Row {
+            spacing: 10
+            NumberField {
+                anchors.verticalCenter: parent.verticalCenter
+                value: sl.val; decimals: sl.decimals; suffix: sl.suffix; min: sl.from; max: sl.to
+                onEdited: v => Settings.set(sl.key, v)
+            }
+            Slider {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 220
+                icon: "tune"
+                step: 0.02
+                value: (sl.val - sl.from) / (sl.to - sl.from)
+                onMoved: v => {
+                    const x = sl.from + v * (sl.to - sl.from);
+                    const k = Math.pow(10, sl.decimals);
+                    Settings.set(sl.key, sl.decimals === 0 ? Math.round(x) : Math.round(x * k) / k);
+                }
             }
         }
     }
@@ -1138,18 +1262,25 @@ FloatingWindow {
         property real offAt: NaN           // this value reads "Off"
         property string subtitleNote: ""
         readonly property real val: Materials.of(mat)[key] ?? from
-        readonly property string valText: val === offAt ? "Off"
-            : percent ? Math.round(val * 100) + "%" : val.toFixed(decimals) + suffix
-        subtitle: subtitleNote ? valText + " · " + subtitleNote : valText
-        Slider {
-            width: 260
-            icon: "tune"
-            step: 0.02
-            value: (ms.val - ms.from) / (ms.to - ms.from)
-            onMoved: v => {
-                const x = ms.from + v * (ms.to - ms.from);
-                const k = ms.percent ? 100 : Math.pow(10, ms.decimals);
-                Materials.set(ms.mat, ms.key, ms.decimals === 0 && !ms.percent ? Math.round(x) : Math.round(x * k) / k);
+        subtitle: [val === offAt ? "Off" : "", subtitleNote].filter(x => x).join(" · ")
+        Row {
+            spacing: 10
+            NumberField {
+                anchors.verticalCenter: parent.verticalCenter
+                value: ms.val; decimals: ms.decimals; percent: ms.percent; suffix: ms.suffix; min: ms.from; max: ms.to
+                onEdited: v => Materials.set(ms.mat, ms.key, v)
+            }
+            Slider {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 220
+                icon: "tune"
+                step: 0.02
+                value: (ms.val - ms.from) / (ms.to - ms.from)
+                onMoved: v => {
+                    const x = ms.from + v * (ms.to - ms.from);
+                    const k = ms.percent ? 100 : Math.pow(10, ms.decimals);
+                    Materials.set(ms.mat, ms.key, ms.decimals === 0 && !ms.percent ? Math.round(x) : Math.round(x * k) / k);
+                }
             }
         }
     }
