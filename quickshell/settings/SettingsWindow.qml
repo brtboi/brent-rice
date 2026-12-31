@@ -357,6 +357,8 @@ FloatingWindow {
             // Presets: [name, icon, duration, leaving, arriving]; tracks
             // list only what differs from niri's own (slide off up / in from below).
             readonly property var presets: [
+                ["Squeeze", "compress", 450, { end: 0.4, curve: "ease-in-cubic", "move-y": [0, -0.5], "scale-y": [1, 0] },
+                                             { start: 0.55, "move-y": [0.5, 0], "scale-y": [0, 1] }],
                 ["One after another", "low_priority", 350, { end: 0.5, curve: "ease-in-cubic" }, { start: 0.4 }],
                 ["Together", "swap_vert", 300, {}, {}],
                 ["Fade", "gradient", 320, { end: 0.55, curve: "ease-in-quad", "move-y": [0, 0], opacity: [1, 0], scale: [1, 0.97] },
@@ -532,6 +534,8 @@ FloatingWindow {
             PairRow { page: ap; k: "move-y"; title: "Move up / down"; from: -1.5; to: 1.5; percent: true; note: "of the screen's height, + is down" }
             PairRow { page: ap; k: "move-x"; title: "Move sideways"; from: -1.5; to: 1.5; percent: true; note: "of the screen's width, + is right" }
             PairRow { page: ap; k: "scale"; title: "Size"; from: 0; to: 2; percent: true; def: 1 }
+            PairRow { page: ap; k: "scale-y"; title: "Height"; from: 0; to: 2; percent: true; def: 1; note: "squeeze or stretch, on top of size" }
+            PairRow { page: ap; k: "scale-x"; title: "Width"; from: 0; to: 2; percent: true; def: 1; note: "squeeze or stretch, on top of size" }
             PairRow { page: ap; k: "opacity"; title: "Opacity"; from: 0; to: 1; percent: true; def: 1 }
             PairRow { page: ap; k: "corner-radius"; title: "Rounded corners"; from: 0; to: 80; suffix: " px" }
             PairRow { page: ap; k: "tilt-x"; title: "Tilt"; from: -90; to: 90; suffix: "°"; note: "+ leans the top edge away" }

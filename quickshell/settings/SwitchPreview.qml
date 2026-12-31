@@ -36,6 +36,8 @@ Item {
             dx: v(t["move-x"], [0, 0]) * width,
             dy: v(t["move-y"], [0, 0]) * height * dir,
             scale: v(t.scale, [1, 1]),
+            scaleX: v(t["scale-x"], [1, 1]),
+            scaleY: v(t["scale-y"], [1, 1]),
             opacity: c(v(t.opacity, [1, 1])),
             radius: Math.max(0, v(t["corner-radius"], [0, 0])),
             tiltX: v(t["tilt-x"], [0, 0]) * Math.PI / 180 * dir,
@@ -46,7 +48,7 @@ Item {
     // workspace_to_output as a 4x4 (z unused): scale around the center,
     // tilt with the camera `focal` away, move.
     function matrix(f) {
-        const w = width, h = height, k = f.scale;
+        const w = width, h = height, kx = f.scale * f.scaleX, ky = f.scale * f.scaleY;
         const cx = w / 2 + f.dx, cy = h / 2 + f.dy;
         const fo = (anim.perspective ?? 1.5) * Math.max(w, h);
         const sa = Math.sin(f.tiltX), ca = Math.cos(f.tiltX);
@@ -55,7 +57,7 @@ Item {
         const P = [[fo * cb + cx * sb, fo * sa * sb - cx * sa * cb, cx * fo],
                    [cy * sb, fo * ca - cy * sa * cb, cy * fo],
                    [sb, -sa * cb, fo]];
-        const r = P.map(([a, b, c]) => [a * k, b * k, c - a * k * w / 2 - b * k * h / 2]);
+        const r = P.map(([a, b, c]) => [a * kx, b * ky, c - a * kx * w / 2 - b * ky * h / 2]);
         return Qt.matrix4x4(r[0][0], r[0][1], 0, r[0][2],
                             r[1][0], r[1][1], 0, r[1][2],
                             0, 0, 1, 0,
@@ -103,10 +105,10 @@ Item {
         id: ws
         property var layout: []
         property color tint
-        property var f: ({ crop: [0, 0, 0, 0], opacity: 1, radius: 0, scale: 1 })
+        property var f: ({ crop: [0, 0, 0, 0], opacity: 1, radius: 0, scale: 1, scaleX: 1, scaleY: 1 })
         width: root.width
         height: root.height
-        visible: f.opacity > 0 && f.scale > 0 && f.crop[0] + f.crop[1] < 1 && f.crop[2] + f.crop[3] < 1
+        visible: f.opacity > 0 && f.scale > 0 && f.scaleX > 0 && f.scaleY > 0 && f.crop[0] + f.crop[1] < 1 && f.crop[2] + f.crop[3] < 1
         opacity: f.opacity
         transform: Matrix4x4 { matrix: root.matrix(ws.f) }
 

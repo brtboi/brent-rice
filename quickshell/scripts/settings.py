@@ -61,10 +61,11 @@ IDLE_DEFAULTS = {"idle.lock": 10, "idle.screen-off": 15}   # minutes, 0 = never
 # Workspace switch (Settings > Animations). The niri fork's own defaults for
 # a track (SwitchTrack::outgoing/incoming in niri-config/src/animations.rs):
 # only values that differ are written out.
-TRACK_PAIRS = ["move-x", "move-y", "scale", "opacity", "corner-radius", "tilt-x", "tilt-y",
+TRACK_PAIRS = ["move-x", "move-y", "scale", "scale-x", "scale-y", "opacity", "corner-radius", "tilt-x", "tilt-y",
                "crop-top", "crop-bottom", "crop-left", "crop-right"]
 NIRI_TRACK = {"start": 0, "end": 1, "curve": "ease-out-cubic", "on-top": False,
-              **{k: [0, 0] for k in TRACK_PAIRS}, "scale": [1, 1], "opacity": [1, 1]}
+              **{k: [0, 0] for k in TRACK_PAIRS}, "scale": [1, 1], "scale-x": [1, 1], "scale-y": [1, 1],
+              "opacity": [1, 1]}
 NIRI_TRACKS = {"outgoing": {**NIRI_TRACK, "move-y": [0, -1]},
                "incoming": {**NIRI_TRACK, "move-y": [1, 0], "on-top": True}}
 # What config.kdl's animations block says (keep the two in step): the old
