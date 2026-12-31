@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import "../components"
 import "../controlcenter"
 import "../services"
+import "SwitchCurves.js" as Curves
 
 // The Settings app (services/Settings.qml has the data; scripts/settings.py
 // reads and writes it). A normal window: sidebar on the left, the section
@@ -240,7 +241,7 @@ FloatingWindow {
             width: Math.min(680, flick.width - 64)
             sourceComponent: ({
                 network: networkPage, bluetooth: bluetoothPage, sound: soundPage, display: displayPage,
-                wallpaper: wallpaperPage, glass: glassPage, input: inputPage, keyboard: keyboardPage, power: powerPage,
+                wallpaper: wallpaperPage, animations: animationsPage, glass: glassPage, input: inputPage, keyboard: keyboardPage, power: powerPage,
                 apps: appsPage, fonts: fontsPage, time: timePage, about: aboutPage
             })[Settings.section] ?? aboutPage
             onSourceComponentChanged: flick.contentY = 0
@@ -327,6 +328,242 @@ FloatingWindow {
                 button: "Open"
                 onClicked: Ui.launch(["xdg-open", Quickshell.env("HOME") + "/Pictures/Wallpapers"])
             }
+        }
+    }
+
+    Component {
+        id: animationsPage
+        ColumnLayout {
+            id: ap
+            spacing: 14
+            readonly property string key: "animation.workspace-switch"
+            // Edits show at once here; they go to niri (settings.py →
+            // settings.kdl) once you stop dragging for a moment.
+            property var edited: null
+            readonly property var a: edited ?? Settings.values[key] ?? ({})
+            property string track: "outgoing"
+            readonly property var t: a[track] ?? {}
+
+            function copy(o) { return JSON.parse(JSON.stringify(o)); }
+            function setTop(k, v) { const n = copy(a); n[k] = v; edited = n; commit.restart(); }
+            function setTrack(tr, k, v) { const n = copy(a); n[tr] = Object.assign({}, n[tr], { [k]: v }); edited = n; commit.restart(); }
+            function setPair(k, i, v) {
+                const p = (t[k] ?? (k === "scale" || k === "opacity" ? [1, 1] : [0, 0])).slice();
+                p[i] = v;
+                setTrack(track, k, p);
+            }
+            Timer { id: commit; interval: 350; onTriggered: Settings.set(ap.key, ap.edited) }
+
+            // Presets: [name, icon, duration, leaving, arriving]; tracks
+            // list only what differs from niri's own (slide off up / in from below).
+            readonly property var presets: [
+                ["One after another", "low_priority", 350, { end: 0.5, curve: "ease-in-cubic" }, { start: 0.4 }],
+                ["Together", "swap_vert", 300, {}, {}],
+                ["Fade", "gradient", 320, { end: 0.55, curve: "ease-in-quad", "move-y": [0, 0], opacity: [1, 0], scale: [1, 0.97] },
+                                         { start: 0.35, "move-y": [0, 0], opacity: [0, 1], scale: [1.03, 1] }],
+                ["Zoom", "zoom_in", 380, { end: 0.6, curve: "ease-in-cubic", "move-y": [0, 0], scale: [1, 0.85], opacity: [1, 0] },
+                                         { start: 0.25, "move-y": [0, 0], scale: [1.15, 1], opacity: [0, 1] }],
+                ["Cover", "layers", 400, { "move-y": [0, -0.08], scale: [1, 0.9], opacity: [1, 0.3], "corner-radius": [0, 28] },
+                                         { "corner-radius": [28, 0] }],
+                ["Flip", "flip", 420, { end: 0.5, curve: "ease-in-cubic", "move-y": [0, -0.25], "tilt-x": [0, -70], opacity: [1, 0] },
+                                      { start: 0.5, "move-y": [0.25, 0], "tilt-x": [70, 0], opacity: [0, 1] }],
+                ["Wipe", "vertical_align_top", 360, { "move-y": [0, 0], opacity: [1, 0.6] },
+                                                    { "move-y": [0, 0], "crop-top": [1, 0], curve: "ease-in-out-cubic" }],
+                ["Sideways", "swap_horiz", 320, { "move-y": [0, 0], "move-x": [0, -1] }, { "move-y": [0, 0], "move-x": [1, 0] }],
+            ]
+            function applyPreset(pr) {
+                const base = (tr) => ({ start: 0, end: 1, curve: "ease-out-cubic", "on-top": tr === "incoming",
+                                        "move-y": tr === "incoming" ? [1, 0] : [0, -1] });
+                edited = { "duration-ms": pr[2], perspective: 1.5, "flip-going-up": true,
+                           outgoing: Object.assign(base("outgoing"), pr[3]), incoming: Object.assign(base("incoming"), pr[4]) };
+                commit.restart();
+                prog.restart();
+            }
+
+            Header { title: "Animations" }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                secondary: true
+                text: "How switching workspace looks (Super+Up/Down, or the wheel over the bar's workspaces). The preview below plays it down, then back up; changes apply to niri as you make them. Swiping on the touchpad and the overview keep the plain slide."
+            }
+
+            // ---- preview ----
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: preview.implicitHeight + 8
+                radius: 18
+                color: Colors.fixed.surfaceContainerHigh
+                clip: true
+                SwitchPreview {
+                    id: preview
+                    x: 4; y: 4
+                    width: parent.width - 8
+                    anim: ap.a
+                    progress: prog.p
+                    goingUp: prog.up
+                    wallpaper: {
+                        const r = Object.values(Wallpaper.renders)[0];
+                        return r?.file ? "file://" + r.file : Wallpaper.current ? "file://" + Wallpaper.current : "";
+                    }
+                }
+                Label {
+                    anchors { left: parent.left; bottom: parent.bottom; margins: 14 }
+                    text: prog.up ? "↑ going up (mirrored)" : "↓ going down"
+                    font.pixelSize: 12
+                    color: "white"
+                    style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.4)
+                }
+            }
+            // Plays the switch on a loop: down, a pause, back up, a pause.
+            QtObject {
+                id: prog
+                property real p: 0
+                property bool up: false
+                property bool playing: true
+                property real hold: 0          // seconds left paused at the end
+                function restart() { p = 0; hold = 0; playing = true; }
+            }
+            FrameAnimation {
+                running: prog.playing
+                onTriggered: {
+                    const dt = Math.min(0.05, frameTime);
+                    if (prog.hold > 0) {
+                        prog.hold -= dt;
+                        if (prog.hold <= 0) { prog.up = !prog.up; prog.p = 0; }
+                        return;
+                    }
+                    const dur = (ap.a["duration-ms"] ?? 350) / 1000 * (slowMo.selected ? 4 : 1);
+                    prog.p = Math.min(1, prog.p + dt / dur);
+                    if (prog.p >= 1) prog.hold = 0.7;
+                }
+            }
+            Row {
+                spacing: 8
+                Chip { icon: prog.playing ? "pause" : "play_arrow"; text: prog.playing ? "Pause" : "Play"; onClicked: prog.playing = !prog.playing }
+                Chip { id: slowMo; icon: "slow_motion_video"; text: "Slow motion"; onClicked: selected = !selected }
+                Chip {
+                    icon: "swap_vert"
+                    text: "Try it for real"
+                    onClicked: {
+                        if (commit.running) { commit.stop(); Settings.set(ap.key, ap.edited); }
+                        const s = (ap.a["duration-ms"] ?? 350) / 1000 + 0.6;
+                        Quickshell.execDetached(["sh", "-c", `sleep 0.4; niri msg action focus-workspace-down; sleep ${s}; niri msg action focus-workspace-up`]);
+                    }
+                }
+            }
+
+            // ---- timeline ----
+            Group { title: "Timeline" }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                secondary: true
+                text: "When each workspace moves. Drag a bar's ends or slide it; drag on the ruler to scrub the preview. The line in a bar is its curve."
+            }
+            SwitchTimeline {
+                Layout.fillWidth: true
+                anim: ap.a
+                progress: prog.p
+                selected: ap.track
+                onPicked: tr => ap.track = tr
+                onScrubbed: v => { prog.playing = false; prog.hold = 0; prog.p = v; }
+                onTrackEdited: (tr, s, e) => {
+                    const n = ap.copy(ap.a);
+                    n[tr] = Object.assign({}, n[tr], { start: Math.round(s * 1000) / 1000, end: Math.round(e * 1000) / 1000 });
+                    ap.edited = n;
+                    commit.restart();
+                }
+            }
+            AnimSlider { title: "Length"; value: ap.a["duration-ms"] ?? 350; from: 100; to: 1500; decimals: 0; suffix: " ms"
+                         onEdited: v => ap.setTop("duration-ms", v) }
+
+            // ---- presets ----
+            Group { title: "Start from" }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+                Repeater {
+                    model: ap.presets
+                    Chip {
+                        required property var modelData
+                        icon: modelData[1]
+                        text: modelData[0]
+                        onClicked: ap.applyPreset(modelData)
+                    }
+                }
+            }
+
+            // ---- one workspace ----
+            Group { title: "Each workspace" }
+            Row {
+                spacing: 8
+                Chip { text: "Leaving"; icon: "logout"; selected: ap.track === "outgoing"; onClicked: ap.track = "outgoing" }
+                Chip { text: "Arriving"; icon: "login"; selected: ap.track === "incoming"; onClicked: ap.track = "incoming" }
+            }
+            Card {
+                title: "Curve"
+                subtitle: "How it speeds up and slows down over its bar"
+                implicitHeight: curveFlow.implicitHeight + 28
+                Flow {
+                    id: curveFlow
+                    width: 330
+                    spacing: 6
+                    Repeater {
+                        model: Curves.names
+                        Chip {
+                            required property var modelData
+                            text: modelData[1]
+                            implicitHeight: 32
+                            selected: (ap.t.curve ?? "ease-out-cubic") === modelData[0]
+                            onClicked: ap.setTrack(ap.track, "curve", modelData[0])
+                        }
+                    }
+                }
+            }
+            SwitchRow {
+                title: "Draw on top"
+                subtitle: "Over the other workspace where they overlap"
+                checked: ap.t["on-top"] ?? (ap.track === "incoming")
+                onToggled: ap.setTrack(ap.track, "on-top", !checked)
+            }
+            Label { Layout.fillWidth: true; secondary: true; wrapMode: Text.Wrap
+                    text: "Each row goes from its first value to its second over the bar. Moves are in screens, written for going down (going up mirrors them)." }
+            PairRow { page: ap; k: "move-y"; title: "Move up / down"; from: -1.5; to: 1.5; percent: true; note: "of the screen's height, + is down" }
+            PairRow { page: ap; k: "move-x"; title: "Move sideways"; from: -1.5; to: 1.5; percent: true; note: "of the screen's width, + is right" }
+            PairRow { page: ap; k: "scale"; title: "Size"; from: 0; to: 2; percent: true; def: 1 }
+            PairRow { page: ap; k: "opacity"; title: "Opacity"; from: 0; to: 1; percent: true; def: 1 }
+            PairRow { page: ap; k: "corner-radius"; title: "Rounded corners"; from: 0; to: 80; suffix: " px" }
+            PairRow { page: ap; k: "tilt-x"; title: "Tilt"; from: -90; to: 90; suffix: "°"; note: "+ leans the top edge away" }
+            PairRow { page: ap; k: "tilt-y"; title: "Turn"; from: -90; to: 90; suffix: "°"; note: "+ turns the right edge away" }
+            PairRow { page: ap; k: "crop-top"; title: "Cut off top"; from: 0; to: 1; percent: true }
+            PairRow { page: ap; k: "crop-bottom"; title: "Cut off bottom"; from: 0; to: 1; percent: true }
+            PairRow { page: ap; k: "crop-left"; title: "Cut off left"; from: 0; to: 1; percent: true }
+            PairRow { page: ap; k: "crop-right"; title: "Cut off right"; from: 0; to: 1; percent: true }
+
+            Group { title: "Both" }
+            AnimSlider { title: "Tilt depth"; note: "how strong tilts and turns look: lower is more dramatic"
+                         value: ap.a.perspective ?? 1.5; from: 0.5; to: 5; decimals: 1; suffix: "×"
+                         onEdited: v => ap.setTop("perspective", v) }
+            SwitchRow {
+                title: "Mirror when going up"
+                subtitle: "Off: going up plays exactly the same as going down"
+                checked: ap.a["flip-going-up"] ?? true
+                onToggled: ap.setTop("flip-going-up", !checked)
+            }
+            ButtonRow {
+                title: "Reset"
+                subtitle: Settings.values["animation.custom"] || ap.edited ? "Back to the one in niri/config.kdl (one after another)" : "Using the one in niri/config.kdl"
+                button: "Reset"
+                onClicked: {
+                    commit.stop();
+                    ap.edited = null;
+                    Settings.set(ap.key, null);
+                    resetReload.restart();
+                }
+            }
+            Timer { id: resetReload; interval: 600; onTriggered: Settings.refresh() }
+
         }
     }
 
@@ -731,6 +968,66 @@ FloatingWindow {
     }
 
     // ---------- row types ----------
+    // A slider for one number (value shown in the subtitle).
+    component AnimSlider: Card {
+        id: asl
+        property real value
+        property real from: 0
+        property real to: 1
+        property int decimals: 0
+        property string suffix: ""
+        property string note: ""
+        signal edited(real v)
+        subtitle: value.toFixed(decimals) + suffix + (note ? " · " + note : "")
+        Slider {
+            width: 260
+            icon: "tune"
+            step: 0.02
+            value: (asl.value - asl.from) / (asl.to - asl.from)
+            onMoved: v => { const k = Math.pow(10, asl.decimals); asl.edited(Math.round((asl.from + v * (asl.to - asl.from)) * k) / k); }
+        }
+    }
+    // From and to of one property of the selected workspace.
+    component PairRow: Card {
+        id: pr
+        property var page
+        property string k
+        property real from: 0
+        property real to: 1
+        property bool percent: false
+        property string suffix: ""
+        property string note: ""
+        property real def: 0
+        readonly property var pair: pr.page.t[k] ?? [def, def]
+        function fmt(v) { return percent ? Math.round(v * 100) + "%" : Math.round(v) + suffix; }
+        subtitle: fmt(pair[0]) + " → " + fmt(pair[1]) + (note ? " · " + note : "")
+        implicitHeight: pairCol.implicitHeight + 24
+        Column {
+            id: pairCol
+            spacing: 6
+            Repeater {
+                model: 2
+                Row {
+                    required property int index
+                    spacing: 8
+                    Label { anchors.verticalCenter: parent.verticalCenter; width: 34; text: index === 0 ? "From" : "To"; secondary: true; font.pixelSize: 12 }
+                    Slider {
+                        width: 220
+                        icon: index === 0 ? "first_page" : "last_page"
+                        step: 0.02
+                        value: (pr.pair[index] - pr.from) / (pr.to - pr.from)
+                        onMoved: v => {
+                            let x = pr.from + v * (pr.to - pr.from);
+                            x = pr.percent ? Math.round(x * 100) / 100 : Math.round(x);
+                            if (Math.abs(x - pr.def) < (pr.percent ? 0.03 : 2)) x = pr.def;   // easy to hit "none"
+                            pr.page.setPair(pr.k, index, x);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     component Header: Label {
         property string title
         Layout.fillWidth: true

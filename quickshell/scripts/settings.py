@@ -15,6 +15,11 @@ Where things go:
   defaults.<kind>        xdg-mime (mimeapps.list)
   fonts.*                gsettings + GTK settings.ini + kdeglobals
   wallpaper.colors       settings.json; theme.py reads it
+  animation.workspace-switch
+                         settings.json; written to settings.kdl as
+                         animations { workspace-switch { ... } } (our niri
+                         fork's outgoing/incoming timeline), replacing
+                         config.kdl's. Absent = config.kdl's.
   materials              settings.json; the blur half goes to
                          ~/.config/niri/materials.kdl (layer/window rules,
                          live), the terminal's opacity to
@@ -52,6 +57,50 @@ INPUT_DEFAULTS = {
     "pointer.physical-crossing": True,
 }
 IDLE_DEFAULTS = {"idle.lock": 10, "idle.screen-off": 15}   # minutes, 0 = never
+
+# Workspace switch (Settings > Animations). The niri fork's own defaults for
+# a track (SwitchTrack::outgoing/incoming in niri-config/src/animations.rs):
+# only values that differ are written out.
+TRACK_PAIRS = ["move-x", "move-y", "scale", "opacity", "corner-radius", "tilt-x", "tilt-y",
+               "crop-top", "crop-bottom", "crop-left", "crop-right"]
+NIRI_TRACK = {"start": 0, "end": 1, "curve": "ease-out-cubic", "on-top": False,
+              **{k: [0, 0] for k in TRACK_PAIRS}, "scale": [1, 1], "opacity": [1, 1]}
+NIRI_TRACKS = {"outgoing": {**NIRI_TRACK, "move-y": [0, -1]},
+               "incoming": {**NIRI_TRACK, "move-y": [1, 0], "on-top": True}}
+# What config.kdl's animations block says (keep the two in step): the old
+# workspace slides off, then the new one slides in.
+WS_SWITCH_DEFAULT = {
+    "duration-ms": 350, "perspective": 1.5, "flip-going-up": True,
+    "outgoing": {**NIRI_TRACKS["outgoing"], "end": 0.5, "curve": "ease-in-cubic"},
+    "incoming": {**NIRI_TRACKS["incoming"], "start": 0.4},
+}
+
+
+def ws_switch_kdl(a):
+    def num(v):
+        return kdl_value(round(float(v), 4))
+    out = ["animations {", "    workspace-switch {",
+           f"        duration-ms {int(a.get('duration-ms', 350))}"]
+    if float(a.get("perspective", 1.5)) != 1.5:
+        out.append(f"        perspective {num(a['perspective'])}")
+    if not a.get("flip-going-up", True):
+        out.append("        flip-going-up false")
+    for name in ("outgoing", "incoming"):
+        t, base = a.get(name, {}), NIRI_TRACKS[name]
+        out.append(f"        {name} {{")
+        for k in ("start", "end"):
+            if float(t.get(k, base[k])) != base[k]:
+                out.append(f"            {k} {num(t[k])}")
+        if t.get("curve", base["curve"]) != base["curve"]:
+            out.append(f"            curve {json.dumps(t['curve'])}")
+        if bool(t.get("on-top", base["on-top"])) != base["on-top"]:
+            out.append(f"            on-top {kdl_value(bool(t['on-top']))}")
+        for k in TRACK_PAIRS:
+            v = [float(x) for x in t.get(k, base[k])]
+            if v != [float(x) for x in base[k]]:
+                out.append(f"            {k} {num(v[0])} {num(v[1])}")
+        out.append("        }")
+    return out + ["    }", "}"]
 
 MIMES = {
     "browser": ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"],
@@ -115,13 +164,16 @@ def write_kdl(s, fork_options=True):
             lines += [f"        {p} {kdl_value(v)}" for p, v in sorted(props)]
             lines.append("    }")
         lines.append("}")
+    anim = s.get("animation.workspace-switch")
+    if anim and fork_options:
+        lines += [""] + ws_switch_kdl(anim)
     text = "\n".join(lines) + "\n"
     tmp = KDL.with_name(".settings.kdl.tmp")
     tmp.write_text(text)
     tmp.replace(KDL)
     # An older niri (not our fork) rejects the whole config over an
     # option it doesn't know: leave fork-only options out then.
-    if top and subprocess.run(["niri", "validate", "-c", str(CONFIG)], capture_output=True).returncode != 0:
+    if (top or anim) and fork_options and subprocess.run(["niri", "validate", "-c", str(CONFIG)], capture_output=True).returncode != 0:
         write_kdl(s, fork_options=False)
 
 
@@ -519,6 +571,8 @@ def get():
     s = load()
     vals = {**INPUT_DEFAULTS, **IDLE_DEFAULTS, "wallpaper.colors": True, "time.auto-timezone": True}
     vals.update(s)
+    vals.setdefault("animation.workspace-switch", WS_SWITCH_DEFAULT)
+    vals["animation.custom"] = "animation.workspace-switch" in s
     return {"values": vals, "defaults": defaults_info(), "fonts": fonts_info(), "about": about_info(),
             "time": time_info()}
 
@@ -530,6 +584,13 @@ def set_value(key, value):
             s.pop(key, None)
         else:
             s[key] = value
+        save(s)
+        write_kdl(s)
+    elif key == "animation.workspace-switch":
+        if value:
+            s[key] = value
+        else:
+            s.pop(key, None)            # back to config.kdl's
         save(s)
         write_kdl(s)
     elif key in IDLE_DEFAULTS:

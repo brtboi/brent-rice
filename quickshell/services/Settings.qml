@@ -21,6 +21,7 @@ Singleton {
         ["sound", "volume_up", "Sound"],
         ["display", "desktop_windows", "Display"],
         ["wallpaper", "wallpaper", "Wallpaper"],
+        ["animations", "animation", "Animations"],
         ["glass", "blur_on", "Glass"],
         ["input", "mouse", "Mouse & touchpad"],
         ["keyboard", "keyboard", "Keyboard"],
